@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Play, ArrowUpRight, Volume2, VolumeX } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { contentGalleryContent, videosContent, socialContent } from "@/constants"
-import { gsap, useGSAP, scrubAmt, prefersReduced, getLenis, opt, optSet } from "@/lib/motion"
+import { gsap, useGSAP, scrubAmt, prefersReduced, getLenis, isTouch, opt, optSet } from "@/lib/motion"
 
 type Shot = { src: string; title: string }
 
@@ -31,6 +31,7 @@ export function ContentGallery() {
   const tcRef = useRef<HTMLSpanElement>(null)
   const [lb, setLb] = useState<{ items: Shot[]; i: number } | null>(null)
   const reel = useRef<HTMLVideoElement>(null)
+  const reelBox = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const rc = REEL_COPY[language]
@@ -44,6 +45,8 @@ export function ContentGallery() {
   }, [])
   const REEL = reelSrc(language, vert)
   const REEL_POSTER = reelPoster(language, vert)
+  // The muted ambient loop behind the opening frame: a 720p cut on phones (half the decode work, same look at that size)
+  const AMBIENT = vert ? `/video/reel-${language}-v-720.mp4` : REEL
   useEffect(() => { setPlaying(false) }, [REEL])
 
   const playReel = useCallback(() => {
@@ -51,6 +54,13 @@ export function ContentGallery() {
     if (!v) return
     v.muted = false
     setMuted(false)
+    const box = reelBox.current
+    if (box) {
+      const hd = (document.querySelector(".hd") as HTMLElement | null)?.offsetHeight ?? 64
+      const l = getLenis()
+      const y = box.getBoundingClientRect().top + window.scrollY - hd - 12
+      if (l) l.scrollTo(y, { duration: 0.8 }); else window.scrollTo({ top: y, behavior: "smooth" })
+    }
     v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().then(() => setPlaying(true)).catch(() => {}) })
   }, [])
   const toggleMute = useCallback(() => {
@@ -63,16 +73,33 @@ export function ContentGallery() {
   useGSAP(() => {
     const q = gsap.utils.selector(root)
     if (prefersReduced()) return
-    const frames = q(".rl-frame video")
+    // The window opening is done with transforms only (frame scales, its content counter-scales),
+    // so the GPU composites it; animating clip-path over a playing video repainted every frame on phones.
+    const frame = q(".rl-frame")[0] as HTMLElement
+    const inner = q(".rl-inner")[0] as HTMLElement
+    const setFX = gsap.quickSetter(frame, "scaleX"), setFY = gsap.quickSetter(frame, "scaleY")
+    const setIX = gsap.quickSetter(inner, "scaleX"), setIY = gsap.quickSetter(inner, "scaleY")
+    const state = { p: 0, z: 1.35 }
+    const RADIUS = isTouch() ? 0 : 14 // touch: no per-frame corner redraw
+    const apply = () => {
+      const tall = window.innerHeight > window.innerWidth
+      const ix = tall ? 0.2 : 0.3, iy = tall ? 0.16 : 0.22 // same starting window as before: inset(16% 20%) / inset(22% 30%)
+      const sx = 1 - 2 * ix * (1 - state.p), sy = 1 - 2 * iy * (1 - state.p)
+      setFX(sx); setFY(sy); setIX(state.z / sx); setIY(state.z / sy)
+      const rad = RADIUS * (1 - state.p)
+      frame.style.borderRadius = rad > 0.2 ? `${rad / sx}px / ${rad / sy}px` : "0px"
+    }
+    gsap.set([frame, inner], { transformOrigin: "50% 50%", force3D: true })
+    apply()
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: q(".rl-pin")[0], pin: true, start: "top top", end: "+=170%", scrub: scrubAmt(), anticipatePin: 1,
         onUpdate: (s) => { if (tcRef.current) tcRef.current.textContent = tc(s.progress) },
+        onRefresh: apply,
       },
     })
-    tl.fromTo(q(".rl-frame"), { clipPath: () => (window.innerHeight > window.innerWidth ? "inset(16% 20% 16% 20% round 14px)" : "inset(22% 30% 22% 30% round 14px)") },
-      { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "power2.inOut", duration: 1 }, 0)
-      .fromTo(frames, { scale: 1.35 }, { scale: 1, duration: 1, ease: "none" }, 0)
+    tl.fromTo(state, { p: 0 }, { p: 1, ease: "power2.inOut", duration: 1, onUpdate: apply }, 0)
+      .fromTo(state, { z: 1.35 }, { z: 1, ease: "none", duration: 1, onUpdate: apply }, 0)
       .fromTo(q(".rl-title h2"), { scale: 0.7, opacity: 0.3 }, { scale: 1, opacity: 1, duration: 0.6 }, 0.1)
       .fromTo(q(".rl-title p"), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 }, 0.6)
       .fromTo(q(".rl-ui"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.55)
@@ -105,8 +132,10 @@ export function ContentGallery() {
       {/* Reel */}
       <div className="rl-pin">
         <div className="rl-frame">
-          <video key={REEL} src={REEL} poster={REEL_POSTER} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" />
-          <div className="rl-shade" />
+          <div className="rl-inner">
+            <video key={AMBIENT} src={AMBIENT} poster={REEL_POSTER} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" />
+            <div className="rl-shade" />
+          </div>
         </div>
         <div className="rl-ui" aria-hidden="true">
           <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
@@ -126,7 +155,7 @@ export function ContentGallery() {
           <h3 className="disp" data-rv="lines"><span className="lm"><span className="acc">{rc.label}</span></span></h3>
           <span className="mono" style={{ color: "var(--fg-2)" }}>{rc.meta}</span>
         </div>
-        <div className={`reel ${playing ? "is-playing" : ""} ${vert ? "is-vert" : ""}`} data-rv="clip">
+        <div ref={reelBox} className={`reel ${playing ? "is-playing" : ""} ${vert ? "is-vert" : ""}`} data-rv="clip">
           <video key={REEL} ref={reel} src={REEL} poster={REEL_POSTER} playsInline preload="none" controls={playing} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           {!playing && (
             <button className="reel-play" onClick={playReel} data-cursor={language === "es" ? "VER" : "PLAY"}>

@@ -49,20 +49,29 @@ export function WhatIBuild() {
     const track = trackRef.current!
     const cards = gsap.utils.toArray<HTMLElement>(".svc-card", track)
     const dist = () => Math.max(0, track.scrollWidth - window.innerWidth)
+    // Card centres measured once per refresh, never inside the scroll loop:
+    // reading layout every frame (getBoundingClientRect) forced a reflow per frame on phones.
+    let centres: number[] = []
+    let total = 0
+    let shown = -1
+    const measure = () => { centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2); total = dist() }
+    measure()
     const tw = gsap.to(track, {
       x: () => -dist(),
       ease: "none",
       onUpdate() {
-        if (fillRef.current) fillRef.current.style.transform = `scaleX(${this.progress()})`
-        const mid = window.innerWidth / 2
+        const p = this.progress()
+        if (fillRef.current) fillRef.current.style.transform = `scaleX(${p})`
+        const mid = window.innerWidth / 2 + p * total
         let best = 0, bd = Infinity
-        cards.forEach((card, i) => { const r = card.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = i } })
-        if (numRef.current) numRef.current.textContent = String(best + 1).padStart(2, "0")
+        for (let i = 0; i < centres.length; i++) { const d = Math.abs(centres[i] - mid); if (d < bd) { bd = d; best = i } }
+        if (best !== shown && numRef.current) { shown = best; numRef.current.textContent = String(best + 1).padStart(2, "0") }
       },
       scrollTrigger: {
         trigger: root.current!.querySelector(".svc-pin"),
         pin: true, start: "top top", end: () => "+=" + dist(),
         scrub: scrubAmt(), invalidateOnRefresh: true, anticipatePin: 1,
+        onRefresh: measure,
       },
     })
     cards.forEach((card) => {
@@ -99,7 +108,7 @@ export function WhatIBuild() {
                 <div className="svc-tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>
                 <div className="svc-shot">
                   <div className="bar"><i /><i /><i /></div>
-                  <img src={opt(s.shot, "sm")} alt="" loading="lazy" />
+                  <img src={opt(s.shot, "sm")} alt="" decoding="async" />
                 </div>
               </article>
             )

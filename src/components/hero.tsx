@@ -86,12 +86,15 @@ export function Hero(_props: { useProfileImage?: boolean }) {
 
       <div className="hero-coords mono" style={{ color: "var(--fg-2)" }}>10.96° N — 74.78° W · Barranquilla</div>
 
+      {/* Stage: name + photo. display: contents on desktop; on phones a container sized by the space left */}
+      <div className="hero-stage">
       <div className="hero-name n1 disp" aria-hidden="true" style={{ overflow: "hidden" }}><Chars text={first} /></div>
       <div className="hero-block" aria-hidden="true" />
       <div className="hero-photo" data-depth="0.35">
         <img src="/opt/me-no-bg3.webp" srcSet="/opt/me-no-bg3-sm.webp 820w, /opt/me-no-bg3.webp 1800w" sizes="(max-width: 768px) 80vw, 45vw" alt={language === "es" ? "Daniel Escorcia, Ingeniero de Sistemas y desarrollador web" : "Daniel Escorcia, Systems Engineer and web developer"} width={1002} height={1432} fetchPriority="high" />
       </div>
       <div className="hero-name n2 disp" aria-hidden="true" style={{ overflow: "hidden" }}><Chars text={rest.join(" ")} /></div>
+      </div>
 
       <div className="hero-chip" data-depth="1.4" style={{ left: "27%", top: "66%" }}><span className="k">&lt;</span>Frontend <span className="k">/&gt;</span></div>
       <div className="hero-chip" data-depth="2" style={{ right: "17%", top: "28%" }}>gsap.<span className="k">to</span>(ideas)</div>
