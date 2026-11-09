@@ -1,74 +1,51 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { motion } from "framer-motion"
-import { useMobile } from "@/hooks/use-mobile"
+import { useEffect, useRef } from "react"
+import { gsap, isTouch } from "@/lib/motion"
 
-export function CustomCursor() {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
-  const [isPointer, setIsPointer] = useState(false)
-  const isMobile = useMobile()
+/** Dot + lagging ring. Elements with data-cursor="LABEL" turn the ring into an accent label. */
+export default function CustomCursor() {
+  const dot = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
+  const label = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    if (isMobile) return
-
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY })
+    if (isTouch()) return
+    document.body.classList.add("has-cursor")
+    const d = dot.current!, r = ring.current!
+    gsap.set([d, r], { x: -100, y: -100 })
+    const dx = gsap.quickTo(d, "x", { duration: 0.08, ease: "power3" })
+    const dy = gsap.quickTo(d, "y", { duration: 0.08, ease: "power3" })
+    const rx = gsap.quickTo(r, "x", { duration: 0.5, ease: "power3" })
+    const ry = gsap.quickTo(r, "y", { duration: 0.5, ease: "power3" })
+    const move = (e: MouseEvent) => { dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY) }
+    const SEL = "[data-cursor], a, button, [role='button'], input, textarea, label"
+    const over = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest(SEL) as HTMLElement | null
+      const txt = el?.getAttribute("data-cursor") || ""
+      r.classList.toggle("is-label", !!txt)
+      r.classList.toggle("is-hover", !!el && !txt)
+      if (label.current) label.current.textContent = txt
     }
-
-    const handlePointerDetection = () => {
-      const hoveredElement = document.elementFromPoint(mousePosition.x, mousePosition.y)
-      const isClickable =
-        hoveredElement?.tagName === "BUTTON" ||
-        hoveredElement?.tagName === "A" ||
-        hoveredElement?.closest("button") ||
-        hoveredElement?.closest("a") ||
-        hoveredElement?.getAttribute("role") === "button" ||
-        hoveredElement?.classList.contains("cursor-pointer")
-
-      setIsPointer(!!isClickable)
-    }
-
-    window.addEventListener("mousemove", handleMouseMove)
-    window.addEventListener("mousemove", handlePointerDetection)
-
+    const leave = () => gsap.to([d, r], { opacity: 0, duration: 0.3 })
+    const enter = () => gsap.to([d, r], { opacity: 1, duration: 0.3 })
+    window.addEventListener("mousemove", move, { passive: true })
+    document.addEventListener("mouseover", over)
+    document.documentElement.addEventListener("mouseleave", leave)
+    document.documentElement.addEventListener("mouseenter", enter)
     return () => {
-      window.removeEventListener("mousemove", handleMouseMove)
-      window.removeEventListener("mousemove", handlePointerDetection)
+      document.body.classList.remove("has-cursor")
+      window.removeEventListener("mousemove", move)
+      document.removeEventListener("mouseover", over)
+      document.documentElement.removeEventListener("mouseleave", leave)
+      document.documentElement.removeEventListener("mouseenter", enter)
     }
-  }, [mousePosition.x, mousePosition.y, isMobile])
-
-  if (isMobile) return null
+  }, [])
 
   return (
     <>
-      <motion.div
-        className="fixed top-0 left-0 w-8 h-8 rounded-full border-2 border-primary pointer-events-none z-50 mix-blend-difference"
-        animate={{
-          x: mousePosition.x - 16,
-          y: mousePosition.y - 16,
-          scale: isPointer ? 1.5 : 1,
-        }}
-        transition={{
-          type: "spring",
-          mass: 0.1,
-          stiffness: 800,
-          damping: 30,
-        }}
-      />
-      <motion.div
-        className="fixed top-0 left-0 w-2 h-2 rounded-full bg-primary pointer-events-none z-50 mix-blend-difference"
-        animate={{
-          x: mousePosition.x - 4,
-          y: mousePosition.y - 4,
-        }}
-        transition={{
-          type: "spring",
-          mass: 0.1,
-          stiffness: 1000,
-          damping: 30,
-        }}
-      />
+      <div ref={dot} className="cur-dot hidden md:block" aria-hidden="true" />
+      <div ref={ring} className="cur-ring hidden md:flex" aria-hidden="true"><span ref={label} /></div>
     </>
   )
 }

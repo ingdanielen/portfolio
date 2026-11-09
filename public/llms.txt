@@ -1,0 +1,33 @@
+# Daniel Escorcia — Ingeniero de Sistemas · Desarrollador Web
+
+> Daniel Ricardo Escorcia is a Systems Engineer (Ingeniero de Sistemas, Universidad de la Costa, graduated September 2025) and web developer based in Barranquilla, Colombia. He designs and builds landing pages, websites, e-commerce, web platforms and web animation with React, Next.js, TypeScript, Tailwind CSS and GSAP. He works as a Frontend Developer at Litsight (July 2025 – present). The portfolio is bilingual (Spanish by default, English at /?lang=en).
+
+Contact: danieles1217@gmail.com · LinkedIn: https://www.linkedin.com/in/daniel-escorcia-b68182269/ · GitHub: https://github.com/ingdanielen
+Availability: open to freelance work and job opportunities (stated on the portfolio's contact section).
+
+## Profile
+
+- [Full profile for AI assistants](/llms-full.txt): experience, education, skills, services and projects in detail
+- [CV in Spanish (PDF)](/pdf/Daniel%20Escorcia%20-%20Desarrollador%20Web.pdf)
+- [CV in English (PDF)](/pdf/Daniel%20Escorcia%20-%20Web%20Developer.pdf)
+
+## Services
+
+- Landing pages with scroll-driven animation, motion and technical SEO
+- Corporate websites, with a CMS when the content needs one
+- E-commerce: catalogue, shopping cart and payment gateway
+- Web platforms and applications (React, Next.js, TypeScript, state management)
+- Motion and web animation (GSAP, micro-interactions, motion graphics)
+
+## Selected projects
+
+- [BAZA — graphic design portfolio](https://baza-portfolio.vercel.app): pinned horizontal/vertical scroll sections, parallax, magazine viewer, WhatsApp quote builder (HTML, CSS, JavaScript, GSAP ScrollTrigger)
+- [Allegretto Salmo 150 — music school website](https://allegretto-150.vercel.app): built from scratch with Next.js 15, TypeScript, GSAP, Lenis and Sanity CMS; interactive piano, 680+ optimized photos, technical SEO
+- [MSC Surveyors](https://mscsurveyors.org): multilingual (ES/EN/ZH) corporate site with a Git-based CMS and NextAuth.js
+- [Juegos Intercolegiados Nacionales 2025](https://www.juegosintercolegiados.com.co/): registration and management platform (Next.js, TypeScript, Tailwind CSS, Redux), built at Naowee
+- [Fervor](https://fervor-landing-page.vercel.app): event landing page (Next.js, TypeScript, Tailwind CSS)
+- [Litsight platform](https://app.litsight.pro/), [Litsight landing](https://litsight.pro/) and [LITplay](https://play.litsight.pro/): frontend work at Litsight
+
+## Optional
+
+- Reel (video, 42 s), motion graphics designed and animated by Daniel Escorcia: [Spanish](/video/reel-es.mp4), [English](/video/reel-en.mp4), vertical 9:16 [ES](/video/reel-es-v.mp4) / [EN](/video/reel-en-v.mp4)

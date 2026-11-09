@@ -4,7 +4,7 @@ export const contentGalleryContent = {
     description: "Una muestra de mi trabajo en producción de contenido digital, diseño gráfico y edición de video.",
     tabs: {
       videos: "Videos",
-      graphics: "Diseño Gráfico",
+      graphics: "Diseño y web",
       social: "Redes Sociales",
     },
     viewProject: "Ver proyecto",
@@ -15,7 +15,7 @@ export const contentGalleryContent = {
     description: "A showcase of my work in digital content production, graphic design and video editing.",
     tabs: {
       videos: "Videos",
-      graphics: "Graphic Design",
+      graphics: "Design & web",
       social: "Social Media",
     },
     viewProject: "View project",
@@ -81,6 +81,62 @@ export const videosContent = {
 export const graphicsContent = {
   es: [
     {
+      id: "web1",
+      image: "/projects/allegretto-galeria.webp",
+      title: "Allegretto · Galería",
+      description: "Hero de la galería: muro de fotos que explota con el scroll",
+      duration: "",
+      link: "https://allegretto-150.vercel.app/galeria"
+    },
+    {
+      id: "web2",
+      image: "/projects/allegretto-instrumentos.webp",
+      title: "Allegretto · Instrumentos",
+      description: "Paneles en acordeón por instrumento con piano interactivo",
+      duration: "",
+      link: "https://allegretto-150.vercel.app"
+    },
+    {
+      id: "web3",
+      image: "/projects/allegretto-edades.webp",
+      title: "Allegretto · Programas por edad",
+      description: "Muro de estatura: Todds, Kids, Teens y Adults",
+      duration: "",
+      link: "https://allegretto-150.vercel.app"
+    },
+    {
+      id: "web4",
+      image: "/projects/allegretto-cursos.webp",
+      title: "Allegretto · Cursos",
+      description: "Hero con rodillo de instrumentos y abanico de fotos",
+      duration: "",
+      link: "https://allegretto-150.vercel.app/cursos"
+    },
+    {
+      id: "web5",
+      image: "/projects/baza-work.webp",
+      title: "BAZA · Featured work",
+      description: "Proyectos destacados con scroll horizontal fijado",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
+    {
+      id: "web6",
+      image: "/projects/baza-posters.webp",
+      title: "BAZA · Pósters",
+      description: "Sección de pósters con tipografía condensada",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
+    {
+      id: "web7",
+      image: "/projects/baza-editorial.webp",
+      title: "BAZA · Editorial",
+      description: "Visor de revistas y piezas editoriales",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
+    {
       id: "graphic1",
       image: "/projects/zentro-figma.png",
       title: "Branding Zentro",
@@ -106,6 +162,62 @@ export const graphicsContent = {
     }
   ],
   en: [
+    {
+      id: "web1",
+      image: "/projects/allegretto-galeria.webp",
+      title: "Allegretto · Gallery",
+      description: "Gallery hero: a photo wall that explodes on scroll",
+      duration: "",
+      link: "https://allegretto-150.vercel.app/galeria"
+    },
+    {
+      id: "web2",
+      image: "/projects/allegretto-instrumentos.webp",
+      title: "Allegretto · Instruments",
+      description: "Accordion panels per instrument with an interactive piano",
+      duration: "",
+      link: "https://allegretto-150.vercel.app"
+    },
+    {
+      id: "web3",
+      image: "/projects/allegretto-edades.webp",
+      title: "Allegretto · Programs by age",
+      description: "Height-chart wall: Todds, Kids, Teens and Adults",
+      duration: "",
+      link: "https://allegretto-150.vercel.app"
+    },
+    {
+      id: "web4",
+      image: "/projects/allegretto-cursos.webp",
+      title: "Allegretto · Courses",
+      description: "Hero with an instrument reel and a hand of photo cards",
+      duration: "",
+      link: "https://allegretto-150.vercel.app/cursos"
+    },
+    {
+      id: "web5",
+      image: "/projects/baza-work.webp",
+      title: "BAZA · Featured work",
+      description: "Featured projects in a pinned horizontal scroll",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
+    {
+      id: "web6",
+      image: "/projects/baza-posters.webp",
+      title: "BAZA · Posters",
+      description: "Poster section with condensed typography",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
+    {
+      id: "web7",
+      image: "/projects/baza-editorial.webp",
+      title: "BAZA · Editorial",
+      description: "Magazine viewer and editorial pieces",
+      duration: "",
+      link: "https://baza-portfolio.vercel.app"
+    },
     {
       id: "graphic1",
       image: "/projects/zentro-figma.png",

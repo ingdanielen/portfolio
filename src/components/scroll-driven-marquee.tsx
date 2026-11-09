@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useEffect, useMemo, useId, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import * as Scrollytelling from "@bsmnt/scrollytelling";
+import { prefersReducedMotion } from "@/lib/gsap-scroll-sections";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,18 +27,18 @@ interface MarqueeRowProps {
   direction?: "left" | "right";
   size?: "sm" | "md" | "lg" | "xl";
   outlined?: boolean;
+  rowId?: string;
 }
 
-/**
- * Componente de fila del marquee con animación automática
- */
-function MarqueeRow({ 
-  items, 
-  direction = "left", 
+function MarqueeRow({
+  items,
+  direction = "left",
   size = "lg",
   outlined = false,
+  rowId = "row",
 }: MarqueeRowProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const rowUid = useId().replace(/:/g, "");
 
   const sizeClasses = {
     sm: "text-2xl md:text-3xl",
@@ -45,380 +47,247 @@ function MarqueeRow({
     xl: "text-7xl md:text-9xl lg:text-[12rem]",
   };
 
-  // Validar que items sea un array válido
   const validItems = Array.isArray(items) ? items : [];
 
   useEffect(() => {
     if (!trackRef.current || validItems.length === 0) return;
 
     const track = trackRef.current;
-    let trackWidth = 0;
-    let hasCloned = false;
+    let tween: gsap.core.Tween | null = null;
 
-    // Función para clonar el contenido
-    const cloneContent = () => {
-      if (track.children.length > 0 && !hasCloned) {
-        const firstChild = track.children[0] as HTMLElement;
-        // Esperar a que el contenido tenga ancho antes de clonar
-        if (firstChild.offsetWidth > 0) {
-          const clone = firstChild.cloneNode(true) as HTMLElement;
-          track.appendChild(clone);
-          hasCloned = true;
-          return true;
-        }
-      }
-      return false;
+    const measureSegmentWidth = (): number => {
+      const first = track.children[0] as HTMLElement | undefined;
+      if (!first) return 0;
+      return Math.ceil(first.scrollWidth || first.offsetWidth);
     };
 
-    // Función para obtener el ancho del track
-    const getTrackWidth = () => {
-      if (track.children.length > 0) {
-        const firstChild = track.children[0] as HTMLElement;
-        if (firstChild.offsetWidth > 0) {
-          return firstChild.offsetWidth;
-        }
-      }
-      // Fallback: usar scrollWidth dividido por número de hijos
-      return track.scrollWidth / Math.max(track.children.length, 1);
-    };
+    const setup = () => {
+      gsap.killTweensOf(track);
 
-    // Inicializar con múltiples intentos
-    let initAttempts = 0;
-    const maxAttempts = 20;
-    
-    const initTimer = setInterval(() => {
-      // Intentar clonar si aún no se ha clonado
-      if (!hasCloned) {
-        cloneContent();
+      while (track.children.length > 1) {
+        track.removeChild(track.lastChild as Node);
       }
-      
-      // Verificar si tenemos el contenido clonado y el ancho
-      if (track.children.length >= 2) {
-        trackWidth = getTrackWidth();
-        if (trackWidth > 0) {
-          clearInterval(initTimer);
-          startAnimation();
-          return;
-        }
-      } else if (track.children.length === 1) {
-        // Si solo hay un hijo, intentar clonar
-        const cloned = cloneContent();
-        if (cloned) {
-          trackWidth = getTrackWidth();
-          if (trackWidth > 0) {
-            clearInterval(initTimer);
-            startAnimation();
-            return;
-          }
-        }
-      }
-      
-      initAttempts++;
-      if (initAttempts >= maxAttempts) {
-        // Forzar clonación y animación después de maxAttempts
-        if (!hasCloned && track.children.length > 0) {
-          cloneContent();
-        }
-        trackWidth = getTrackWidth();
-        clearInterval(initTimer);
-        if (trackWidth > 0) {
-          startAnimation();
-        }
-      }
-    }, 50);
 
-    // Animación automática continua
-    const startAnimation = () => {
-      if (trackWidth === 0 || track.children.length < 2) {
-        console.warn("MarqueeRow: No se pudo inicializar correctamente", {
-          trackWidth,
-          childrenCount: track.children.length,
-          hasCloned
+      const first = track.children[0] as HTMLElement | undefined;
+      if (!first || first.offsetWidth === 0) return false;
+
+      const clone = first.cloneNode(true) as HTMLElement;
+      clone.setAttribute("aria-hidden", "true");
+      track.appendChild(clone);
+
+      const segmentW = measureSegmentWidth();
+      if (segmentW <= 0) return false;
+
+      gsap.set(track, { x: 0 });
+
+      const duration = Math.max(22, Math.min(48, segmentW / 45));
+
+      if (direction === "left") {
+        tween = gsap.to(track, {
+          x: -segmentW,
+          duration,
+          ease: "none",
+          repeat: -1,
+          modifiers: {
+            x: gsap.utils.unitize((x) => {
+              const num = parseFloat(x);
+              if (num <= -segmentW) return (num + segmentW) + "px";
+              return x as string;
+            }),
+          },
         });
-        return;
+      } else {
+        gsap.set(track, { x: -segmentW });
+        tween = gsap.to(track, {
+          x: 0,
+          duration,
+          ease: "none",
+          repeat: -1,
+          modifiers: {
+            x: gsap.utils.unitize((x) => {
+              const num = parseFloat(x);
+              if (num >= 0) return (num - segmentW) + "px";
+              return x as string;
+            }),
+          },
+        });
       }
 
-      const duration = 30;
-      const distance = direction === "left" ? -trackWidth : trackWidth;
-
-      gsap.to(track, {
-        x: distance,
-        duration: duration,
-        ease: "none",
-        repeat: -1,
-        modifiers: {
-          x: gsap.utils.unitize((x) => {
-            const num = parseFloat(x);
-            if (direction === "left" && num <= -trackWidth) {
-              return (num + trackWidth) + "px";
-            } else if (direction === "right" && num >= trackWidth) {
-              return (num - trackWidth) + "px";
-            }
-            return x;
-          })
-        }
-      });
+      return true;
     };
+
+    let attempts = 0;
+    const maxAttempts = 40;
+    const trySetup = () => {
+      if (setup()) return;
+      attempts++;
+      if (attempts < maxAttempts) requestAnimationFrame(trySetup);
+    };
+
+    requestAnimationFrame(trySetup);
+
+    const ro = new ResizeObserver(() => {
+      gsap.killTweensOf(track);
+      tween = null;
+      trySetup();
+    });
+    ro.observe(track);
+
+    const fontsDone = () => {
+      gsap.killTweensOf(track);
+      tween = null;
+      trySetup();
+    };
+    if (document.fonts?.ready) document.fonts.ready.then(fontsDone);
+
+    const onResize = () => {
+      gsap.killTweensOf(track);
+      tween = null;
+      requestAnimationFrame(trySetup);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
-      clearInterval(initTimer);
+      ro.disconnect();
+      window.removeEventListener("resize", onResize);
       gsap.killTweensOf(track);
     };
-  }, [direction, validItems]);
+  }, [direction, items, rowId, rowUid]);
 
-  // Si no hay items válidos, retornar null silenciosamente
-  if (!Array.isArray(items) || items.length === 0) {
-    return null;
-  }
+  if (!Array.isArray(items) || items.length === 0) return null;
+
+  const segment = (
+    <div
+      className="flex shrink-0 items-center gap-0"
+      data-marquee-segment={rowId}
+    >
+      {validItems.map((item, index) => (
+        <div key={`${rowUid}-${item}-${index}`} className="flex shrink-0 items-center">
+          <span
+            className={`
+              ${sizeClasses[size]}
+              font-display font-black uppercase whitespace-nowrap px-4 md:px-6 lg:px-8
+              transition-colors duration-300
+              ${outlined ? "text-transparent" : "text-foreground hover:text-primary"}
+            `}
+            style={{
+              ...(outlined
+                ? {
+                    WebkitTextStroke: "2px hsl(var(--primary))",
+                    color: "transparent",
+                  }
+                : {}),
+            }}
+          >
+            {item}
+          </span>
+          <span className="mx-2 text-xl text-primary opacity-60 md:mx-4 md:text-3xl lg:mx-6 lg:text-4xl">
+            ✦
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
-    <div 
-      className="overflow-visible relative w-full" 
-      style={{ 
-        willChange: "transform",
-        opacity: 1,
-        visibility: "visible",
-        display: "block",
-        width: "100%",
-        position: "relative",
-      }}
+    <div
+      className="relative w-full min-h-[2.5em] overflow-hidden"
+      data-marquee-row={rowId}
     >
-      <div 
+      <div
         ref={trackRef}
-        className="flex items-center shrink-0"
-        style={{ 
-          willChange: "transform",
-          transform: "translateZ(0)",
-          width: "fit-content",
-          opacity: 1,
-          visibility: "visible",
-          display: "flex",
-        }}
+        className="flex w-max will-change-transform"
+        style={{ transform: "translateZ(0)" }}
       >
-        <div className="flex items-center shrink-0">
-          {validItems.map((item, index) => (
-            <div key={`${item}-${index}`} className="flex items-center shrink-0">
-              <span 
-                className={`
-                  ${sizeClasses[size]} 
-                  font-display font-black uppercase whitespace-nowrap px-4 md:px-6 lg:px-8
-                  transition-colors duration-300
-                  ${outlined ? "text-transparent" : "text-foreground hover:text-primary"}
-                `}
-                style={{
-                  ...(outlined ? { 
-                    WebkitTextStroke: "2px hsl(var(--primary))",
-                    color: "transparent"
-                  } : {}),
-                }}
-              >
-                {item}
-              </span>
-              <span className="text-primary text-xl md:text-3xl lg:text-4xl mx-2 md:mx-4 lg:mx-6 opacity-60">
-                ✦
-              </span>
-            </div>
-          ))}
-        </div>
+        {segment}
       </div>
     </div>
   );
 }
 
 /**
- * Componente principal del marquee con efecto slide-over
+ * Carrusel: se superpone al hacer scroll (panel desde abajo) y luego deja fluir el resto de la página.
+ * Usa el mismo motor de pin que el Hero (@bsmnt/scrollytelling) en vez de un ScrollTrigger.create
+ * manual — ese era el origen del bug de sincronía con Lenis (doble motor de pin peleando por el mismo scroll).
  */
 export function ScrollDrivenMarquee() {
   const { language } = useLanguage();
   const content = useMemo(() => {
     const langContent = marqueeContent[language as keyof typeof marqueeContent] || marqueeContent.es;
-    // Asegurar que todas las propiedades existan y sean arrays
     return {
       row1: Array.isArray(langContent?.row1) ? langContent.row1 : marqueeContent.es.row1,
       row2: Array.isArray(langContent?.row2) ? langContent.row2 : marqueeContent.es.row2,
       row3: Array.isArray(langContent?.row3) ? langContent.row3 : marqueeContent.es.row3,
     };
   }, [language]);
-  const sectionRef = useRef<HTMLElement>(null);
-  const pinTriggerRef = useRef<ScrollTrigger | null>(null);
-  const slideOverTriggerRef = useRef<ScrollTrigger | null>(null);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (!sectionRef.current) {
-      console.warn('⚠️ Marquee: sectionRef.current es null');
-      return;
-    }
+    setReduced(prefersReducedMotion());
+  }, []);
 
-    const section = sectionRef.current;
-    console.log('🎨 Marquee: useEffect ejecutado');
-    console.log('   - Section:', section);
-    console.log('   - ID:', section.id);
-    console.log('   - Position inicial:', window.getComputedStyle(section).position);
-    console.log('   - Transform inicial:', window.getComputedStyle(section).transform);
-    
-    // Asegurar visibilidad básica inmediata
-    // PERO NO tocar position - el hero lo manejará
-    section.style.opacity = "1";
-    section.style.visibility = "visible";
-    section.style.display = "flex";
-    
-    // CRÍTICO: NO establecer position aquí - el hero lo hará
-    // Si establecemos position aquí, puede interferir con el slide-over
-    // También NO establecer transform aquí - el hero lo manejará
-    console.log('   - Estilos aplicados (sin position ni transform):');
-    console.log('     * opacity:', section.style.opacity);
-    console.log('     * visibility:', section.style.visibility);
-    console.log('     * display:', section.style.display);
-    console.log('     * position (NO establecido):', window.getComputedStyle(section).position);
-    console.log('     * transform (NO establecido):', window.getComputedStyle(section).transform);
-    
-    // Esperar a que el DOM esté completamente renderizado antes de obtener nextSection
-    const nextSection = section?.nextElementSibling as HTMLElement | null;
-
-    const ctx = gsap.context(() => {
-      // Configuración inicial de la sección
-      // NO configurar position aquí - el hero lo hará para el slide-over
-      // Solo asegurar visibilidad básica
-      // El hero inicializará el marquee con position: fixed y translateY(100%)
-      console.log('   - GSAP context creado');
-      console.log('   - NO configurando position aquí (el hero lo hará)');
-
-      // STICKY PIN: Deshabilitado para evitar duplicación
-      // En su lugar, usamos un efecto de parallax más suave
-      // pinTriggerRef.current = ScrollTrigger.create({
-      //   trigger: section,
-      //   start: "top top",
-      //   end: "+=200%",
-      //   pin: true,
-      //   pinSpacing: true,
-      //   anticipatePin: 1,
-      //   invalidateOnRefresh: false,
-      //   pinReparent: false,
-      //   pinType: "transform",
-      // });
-
-      // SLIDE-OVER: Deshabilitado para evitar duplicación
-      // El marquee ahora simplemente se desplaza normalmente sin pin
-
-      // Refresh después de crear todos los triggers
-      setTimeout(() => {
-        console.log('   - ScrollTrigger.refresh() ejecutado');
-        ScrollTrigger.refresh();
-      }, 300);
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-      
-      if (pinTriggerRef.current) {
-        pinTriggerRef.current.kill();
-        pinTriggerRef.current = null;
-      }
-      if (slideOverTriggerRef.current) {
-        slideOverTriggerRef.current.kill();
-        slideOverTriggerRef.current = null;
-      }
-    };
-  }, [language]);
-
-  // Renderizar directamente sin condiciones complejas
-  return (
-    <section 
-      ref={sectionRef}
-      id="marquee"
-      className="relative overflow-visible select-none min-h-screen flex items-center justify-center bg-transparent"
-      style={{ 
-        willChange: "transform",
-        zIndex: 100, // Z-index alto para que se deslice sobre el hero (z-index 40)
-        // CRÍTICO: NO establecer position aquí - el hero lo configurará para el slide-over
-        // El hero establecerá position: fixed y translateY(100%) inicialmente
-        opacity: 1,
-        visibility: "visible",
-        display: "flex",
-        minHeight: "100vh",
-        width: "100%",
-        overflow: "visible",
-        backgroundColor: "hsl(var(--background))", // Fondo similar al hero
-        // Asegurar que sea visible aunque esté fuera de la pantalla inicialmente
-        pointerEvents: "auto",
-      }}
-      data-marquee-section="true"
-      data-pin-section="true"
-    >
-      {/* Multi-layer Parallax Background - Diferente al Hero */}
-      <div className="absolute inset-0 -z-10 overflow-hidden">
-        {/* Background Layer - Orbs con colores diferentes */}
-        <div className="orb absolute top-1/4 -right-20 w-[500px] h-[500px] bg-cyan-500/15 rounded-full blur-[120px]" />
-        <div className="orb absolute -bottom-20 -left-20 w-[400px] h-[400px] bg-emerald-600/12 rounded-full blur-[100px]" />
-        <div className="orb absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[140px]" />
-        
-        {/* Code pattern - Líneas de código en lugar de grid */}
-        <div 
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: `
-              repeating-linear-gradient(0deg, transparent, transparent 2px, hsl(var(--primary) / 0.1) 2px, hsl(var(--primary) / 0.1) 4px),
-              repeating-linear-gradient(90deg, transparent, transparent 2px, hsl(var(--primary) / 0.1) 2px, hsl(var(--primary) / 0.1) 4px)
-            `,
-            backgroundSize: "40px 40px, 40px 40px",
-          }}
-        />
-        
-        {/* Diagonal lines pattern para diferenciarlo más */}
-        <div 
-          className="absolute inset-0 opacity-[0.02]"
-          style={{
-            backgroundImage: `repeating-linear-gradient(
-              45deg,
-              transparent,
-              transparent 10px,
-              hsl(var(--primary) / 0.1) 10px,
-              hsl(var(--primary) / 0.1) 20px
-            )`,
-          }}
-        />
+  const rows = (
+    <div className="relative z-10 mx-auto flex w-full max-w-[100vw] flex-col items-stretch justify-center space-y-6 px-2 md:space-y-10 md:px-4">
+      <div className="marquee-row w-full">
+        <MarqueeRow rowId="r1" items={content.row1} direction="left" size="xl" outlined={true} />
       </div>
+      <div className="marquee-row w-full">
+        <MarqueeRow rowId="r2" items={content.row2} direction="right" size="md" />
+      </div>
+      <div className="marquee-row w-full">
+        <MarqueeRow rowId="r3" items={content.row3} direction="left" size="lg" outlined={true} />
+      </div>
+    </div>
+  );
 
-      {/* Marquee Content - Renderizar siempre */}
-      <div 
-        className="w-full flex flex-col items-center justify-center space-y-6 md:space-y-10 py-16 md:py-24 relative z-10" 
-        style={{ 
-          opacity: 1,
-          visibility: "visible",
-          display: "flex",
-          width: "100%",
-          minHeight: "100vh",
+  const panelInner = (
+    <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+      <div
+        className="absolute inset-0 opacity-[0.05]"
+        style={{
+          backgroundImage: `
+          repeating-linear-gradient(0deg, transparent, transparent 2px, hsl(var(--foreground) / 0.15) 2px, hsl(var(--foreground) / 0.15) 4px),
+          repeating-linear-gradient(90deg, transparent, transparent 2px, hsl(var(--foreground) / 0.15) 2px, hsl(var(--foreground) / 0.15) 4px)
+        `,
+          backgroundSize: "40px 40px, 40px 40px",
         }}
-      >
-        {/* Row 1 */}
-        <div className="marquee-row w-full flex justify-center relative z-10">
-          <MarqueeRow 
-            items={content.row1} 
-            direction="left" 
-            size="xl"
-            outlined={true}
-          />
-        </div>
-        
-        {/* Row 2 */}
-        <div className="marquee-row w-full flex justify-center relative z-10">
-          <MarqueeRow 
-            items={content.row2} 
-            direction="right" 
-            size="md"
-          />
-        </div>
+      />
+    </div>
+  );
 
-        {/* Row 3 */}
-        <div className="marquee-row w-full flex justify-center relative z-10">
-          <MarqueeRow 
-            items={content.row3} 
-            direction="left" 
-            size="lg"
-            outlined={true}
-          />
+  if (reduced) {
+    return (
+      <div className="relative w-full" id="marquee-scroll-driver">
+        <div className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-background px-0 py-12 border-y border-border md:py-16">
+          {panelInner}
+          {rows}
         </div>
       </div>
-    </section>
+    );
+  }
+
+  return (
+    <Scrollytelling.Root start="top top" end="bottom top" scrub={0.6}>
+      <Scrollytelling.Pin childHeight="100vh" pinSpacerHeight="200vh" childClassName="z-[80]">
+        <div className="relative w-full h-screen" id="marquee-scroll-driver">
+          {/* pinSpacerHeight 200vh / childHeight 100vh -> sticky releases at 50% of root progress;
+              ending the reveal there (not 100) means it's fully visible exactly as it un-sticks. */}
+          <Scrollytelling.Animation
+            tween={{ start: 0, end: 50, target: panelRef, fromTo: [{ yPercent: 100 }, { yPercent: 0 }] }}
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" aria-hidden />
+
+          <div
+            ref={panelRef}
+            className="relative flex h-screen w-full flex-col justify-center overflow-hidden bg-background px-0 py-12 border-y border-border md:py-16"
+          >
+            {panelInner}
+            {rows}
+          </div>
+        </div>
+      </Scrollytelling.Pin>
+    </Scrollytelling.Root>
   );
 }

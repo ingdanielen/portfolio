@@ -1,9 +1,9 @@
 export const aboutContent = {
   es: {
     title: "Sobre mí",
-    subtitle: "Desarrollador Frontend + Creador de Contenido",
+    subtitle: "Ingeniero de Sistemas · Desarrollador Web",
     description:
-      "Soy Daniel Escorcia, desarrollador frontend junior con experiencia en proyectos reales, tanto institucionales como personales. Combino mis habilidades técnicas con una fuerte orientación hacia la producción de contenido y la creación de experiencias visuales impactantes.",
+      "Soy Daniel Escorcia, Ingeniero de Sistemas titulado de la Universidad de la Costa y desarrollador web con experiencia en proyectos reales, tanto institucionales como personales. Mi formación profesional de cinco años me da bases sólidas en ingeniería de software, que combino con una fuerte orientación hacia el diseño, la producción de contenido y la creación de experiencias visuales impactantes.",
     passion: "Me apasiona construir interfaces funcionales, claras y modernas que conecten con el usuario.",
     journey: "Mi trayectoria",
     journeyDescription: "Un vistazo a mi camino profesional y formación académica.",
@@ -72,17 +72,17 @@ export const aboutContent = {
           "Desarrollo de e-commerce, landing pages y sitios corporativos usando WordPress y tecnologías low-code.",
       },
       {
-        year: "2024-2025",
+        year: "Ene–Jul 2025",
         title: "Front-End Developer",
         company: "Naowee SAS",
-        description: "Desarrollo de plataformas web escalables usando Next.js, TypeScript, Redux y Tailwind CSS.",
+        description: "Desarrollo de plataformas web gubernamentales con Next.js, TypeScript, Redux y Tailwind CSS, incluida la plataforma de los Juegos Intercolegiados Nacionales 2025.",
       },
       {
-        year: "2025-Actualidad",
+        year: "Jul 2025–Actualidad",
         title: "Frontend Developer",
         company: "Litsight",
         description:
-          "Desarrollo de plataforma orientada a liderazgo, pruebas DISC-LCC y gestión de talento humano.",
+          "Desarrollo frontend de la plataforma de evaluaciones DISC-LCC y gestión de talento humano, la landing de Litsight y LITplay, plataforma de talleres interactivos.",
       },
     ],
     education: [
@@ -97,17 +97,17 @@ export const aboutContent = {
         institution: "SENA",
       },
       {
-        year: "2020-Actualidad",
-        title: "Ingeniería de Sistemas",
+        year: "2020-2025",
+        title: "Ingeniero de Sistemas · Título profesional",
         institution: "Universidad de la Costa",
       },
     ],
   },
   en: {
     title: "About me",
-    subtitle: "Frontend Developer + Content Creator",
+    subtitle: "Systems Engineer · Web Developer",
     description:
-      "I'm Daniel Escorcia, a junior frontend developer with experience in real projects, both institutional and personal. I combine my technical skills with a strong orientation towards content production and the creation of impactful visual experiences.",
+      "I'm Daniel Escorcia, a Systems Engineer graduated from Universidad de la Costa and a web developer with experience in real projects, both institutional and personal. My five-year professional degree gives me solid software engineering foundations, which I combine with a strong focus on design, content production and impactful visual experiences.",
     passion: "I'm passionate about building functional, clear, and modern interfaces that connect with the user.",
     journey: "My journey",
     journeyDescription: "A glimpse into my professional path and academic background.",
@@ -168,17 +168,17 @@ export const aboutContent = {
     ],
     experience: [
       {
-        year: "2025-Present",
+        year: "Jul 2025–Present",
         title: "Frontend Developer",
         company: "Litsight",
         description:
-          "Development of a platform focused on leadership, DISC-LCC tests, and human talent management.",
+          "Frontend development of the DISC-LCC assessment and talent management platform, the Litsight landing page and LITplay, an interactive workshop platform.",
       },
       {
-        year: "2024-2025",
+        year: "Jan–Jul 2025",
         title: "Front-End Developer",
         company: "Naowee SAS",
-        description: "Development of scalable web platforms using Next.js, TypeScript, Redux and Tailwind CSS.",
+        description: "Development of government web platforms with Next.js, TypeScript, Redux and Tailwind CSS, including the 2025 National School Games platform.",
       },
       {
         year: "2023-2024",
@@ -195,8 +195,8 @@ export const aboutContent = {
         institution: "EDA",
       },
       {
-        year: "2020-Present",
-        title: "Systems Engineering",
+        year: "2020-2025",
+        title: "Systems Engineer · Professional degree",
         institution: "Universidad de la Costa",
       },
       {

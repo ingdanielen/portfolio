@@ -99,7 +99,7 @@ export const skillsContent = {
           description: "Flask, Django, REST APIs",
         },
         {
-          name: "API Development",
+          name: "Desarrollo de APIs",
           icon: "/icons/api.svg",
           level: "Intermedio-Avanzado",
           color: "#6DB33F",
@@ -150,7 +150,7 @@ export const skillsContent = {
           description: "Edición de videos, Efectos, Transiciones",
         },
         {
-          name: "UI/UX Design",
+          name: "Diseño UI/UX",
           icon: "/icons/ux.svg",
           level: "Intermedio-Avanzado",
           color: "#FF5722",

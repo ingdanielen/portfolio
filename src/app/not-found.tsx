@@ -5,8 +5,16 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Home } from "lucide-react";
 import gsap from "gsap";
+import { useLanguage } from "@/components/language-provider";
+
+const T = {
+  es: { title: "Página no encontrada", body: "La página que buscas no existe o ha sido movida. Pero no te preocupes, puedes volver al inicio.", home: "Ir al inicio", back: "Volver atrás", foot: "Error 404 • Página no encontrada" },
+  en: { title: "Page not found", body: "The page you are looking for does not exist or has been moved. No worries, you can go back home.", home: "Go home", back: "Go back", foot: "Error 404 • Page not found" },
+};
 
 export default function NotFound() {
+  const { language } = useLanguage();
+  const t = T[language];
   const containerRef = useRef<HTMLDivElement>(null);
   const numberRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -76,7 +84,7 @@ export default function NotFound() {
   return (
     <div 
       ref={containerRef}
-      className="min-h-screen flex items-center justify-center relative overflow-hidden bg-background"
+      className="min-h-screen flex items-center justify-center relative overflow-hidden bg-background noise-overlay"
     >
       {/* Background effects */}
       <div className="absolute inset-0 -z-10">
@@ -115,11 +123,10 @@ export default function NotFound() {
         {/* Text content */}
         <div ref={textRef} className="space-y-6 max-w-lg mx-auto">
           <h2 className="text-3xl md:text-4xl font-display font-bold">
-            Página no encontrada
+            {t.title}
           </h2>
           <p className="text-lg text-muted-foreground">
-            La página que buscas no existe o ha sido movida. 
-            Pero no te preocupes, puedes volver al inicio.
+            {t.body}
           </p>
           
           {/* Buttons */}
@@ -131,7 +138,7 @@ export default function NotFound() {
             >
               <Link href="/">
                 <Home className="mr-2 h-5 w-5" />
-                Ir al inicio
+                {t.home}
               </Link>
             </Button>
             <Button 
@@ -143,7 +150,7 @@ export default function NotFound() {
             >
               <Link href="#" onClick={(e) => { e.preventDefault(); window.history.back(); }}>
                 <ArrowLeft className="mr-2 h-5 w-5" />
-                Volver atrás
+                {t.back}
               </Link>
             </Button>
           </div>
@@ -151,7 +158,7 @@ export default function NotFound() {
 
         {/* Decorative elements */}
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 text-muted-foreground/50 font-mono text-sm">
-          Error 404 • Page Not Found
+          {t.foot}
         </div>
       </div>
     </div>

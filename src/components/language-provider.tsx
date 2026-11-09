@@ -18,6 +18,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
+    // An explicit ?lang=es|en wins (it is the URL search engines index for each language)
+    const fromUrl = new URLSearchParams(window.location.search).get("lang")
+    if (fromUrl === "es" || fromUrl === "en") {
+      setLanguageState(fromUrl)
+      localStorage.setItem("language", fromUrl)
+      setIsReady(true)
+      return
+    }
     // Solo acceder a localStorage en el cliente
     const savedLanguage = localStorage.getItem("language") as Language
     if (savedLanguage === "es" || savedLanguage === "en") {
@@ -31,6 +39,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
     setIsReady(true)
   }, [])
+
+  // Keep <html lang> and the shareable URL in sync with the visible language
+  useEffect(() => {
+    document.documentElement.lang = language
+    if (!isReady) return
+    const url = new URL(window.location.href)
+    if (language === "en") url.searchParams.set("lang", "en")
+    else url.searchParams.delete("lang")
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+  }, [language, isReady])
 
   const setLanguage = (newLanguage: Language) => {
     setLanguageState(newLanguage)

@@ -28,12 +28,12 @@ export default function ParticleBackground() {
   const { theme } = useTheme()
 
   const initParticles = useCallback((canvas: HTMLCanvasElement) => {
-    const particleCount = Math.min(80, Math.floor((canvas.width * canvas.height) / 15000))
+    const particleCount = Math.min(40, Math.floor((canvas.width * canvas.height) / 26000))
     const particles: Particle[] = []
     
-    const colors = theme === "dark" 
-      ? ["#8b5cf6", "#a78bfa", "#c4b5fd", "#7c3aed", "#6d28d9"]
-      : ["#8b5cf6", "#a78bfa", "#c4b5fd", "#7c3aed", "#6d28d9"]
+    const colors = theme === "dark"
+      ? ["#f4f2ed", "#8a8782", "#ff3341"]
+      : ["#0b0b0c", "#8a8782", "#e5223a"]
 
     for (let i = 0; i < particleCount; i++) {
       particles.push({
@@ -171,7 +171,7 @@ export default function ParticleBackground() {
           mouse.x, mouse.y, 0,
           mouse.x, mouse.y, 100
         )
-        mouseGradient.addColorStop(0, "rgba(139, 92, 246, 0.1)")
+        mouseGradient.addColorStop(0, "rgba(255, 51, 65, 0.08)")
         mouseGradient.addColorStop(1, "transparent")
         ctx.fillStyle = mouseGradient
         ctx.beginPath()

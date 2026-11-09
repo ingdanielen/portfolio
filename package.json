@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@bsmnt/scrollytelling": "^0.3.3",
     "@emailjs/browser": "^4.4.1",
     "@emotion/is-prop-valid": "latest",
     "@gsap/react": "^2.1.2",

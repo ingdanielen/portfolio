@@ -1,0 +1,70 @@
+# Daniel Escorcia — full profile
+
+Name: Daniel Ricardo Escorcia (Daniel Escorcia)
+Role: Ingeniero de Sistemas (Systems Engineer) · Desarrollador Web (Web Developer) · Frontend Developer
+Location: Barranquilla, Atlántico, Colombia
+Email: danieles1217@gmail.com
+LinkedIn: https://www.linkedin.com/in/daniel-escorcia-b68182269/
+GitHub: https://github.com/ingdanielen
+Instagram: https://www.instagram.com/daniel.ricardopr/
+Languages: Spanish (native), English (upper-intermediate)
+Availability: open to freelance work and job opportunities.
+CV (ES): /pdf/Daniel%20Escorcia%20-%20Desarrollador%20Web.pdf
+CV (EN): /pdf/Daniel%20Escorcia%20-%20Web%20Developer.pdf
+
+## Summary
+
+Systems Engineer graduated from Universidad de la Costa and frontend web developer with over three years of experience building government web platforms, HR and talent-management SaaS applications, and brand websites. Works with React, Next.js, TypeScript and Tailwind CSS, focusing on responsive, accessible, high-performance interfaces, technical SEO and web animation (GSAP). Experienced in agile (Scrum) teams alongside backend, QA and design, with a complementary background in visual design and content production.
+
+## Experience
+
+### Frontend Developer — Litsight (July 2025 – present)
+- Frontend development of the DISC-LCC behavioral assessment and talent-management web platform (app.litsight.pro) with Next.js, TypeScript and Tailwind CSS.
+- Development of Litsight's corporate landing page (litsight.pro) with Next.js, TypeScript and Tailwind CSS.
+- Frontend development of LITplay (play.litsight.pro), an interactive workshop platform where facilitators create group activities and participants join with an access code to collaborate in real time.
+
+### Frontend Developer — Naowee S.A.S. (January 2025 – July 2025)
+- Web interfaces for government platforms with React, Next.js and Tailwind CSS, following responsive design and accessibility practices.
+- Platform for Colombia's 2025 National School Games (Juegos Intercolegiados Nacionales, Ministry of Sport): dynamic forms, validation, API integration and state management with Redux.
+- PostgreSQL integration and work with Python microservices.
+- Agile (Scrum) collaboration with backend, QA and design; level 1 and 2 support.
+- Maintenance and improvement of the ENTERRITORIO platform (Ministry of Housing): load speed and user experience.
+
+### Web Developer and Content Producer — Kymbo Devs S.A.S. (May 2023 – November 2024)
+- Landing pages and online stores with Next.js, on-page SEO and performance optimization.
+- WordPress sites: plugins, themes and custom adjustments.
+- Audiovisual and graphic content for digital campaigns (retail, e-commerce, food service, dropshipping).
+
+## Education
+
+- Ingeniero de Sistemas (5-year professional degree) — Universidad de la Costa (CUC), Barranquilla. August 2020 – September 2025.
+- Técnico en Sistemas y Redes Computarizadas — SENA. January 2018 – December 2019.
+
+## Skills
+
+- Languages: JavaScript (ES6+), TypeScript, HTML5, CSS3, Python
+- Frontend: React, Next.js, Redux, Tailwind CSS, Bootstrap, GSAP, Framer Motion, responsive design, web accessibility
+- Backend and data: Node.js, Express, PostgreSQL, API integration, microservices
+- CMS and deployment: Sanity CMS, WordPress, Vercel, technical SEO
+- Design: Figma, Adobe Photoshop, Adobe After Effects, Adobe Premiere, Canva, UI/UX
+- Tools and methods: Git, GitHub, VS Code, Jira, Trello, Notion, Scrum, Kanban
+
+## Services
+
+1. Landing pages — scroll-driven animation, motion and technical SEO.
+2. Corporate websites — for brands, companies and institutions, with a CMS when needed.
+3. E-commerce — catalogue, shopping cart and payment gateway.
+4. Web platforms and applications — React, Next.js, TypeScript and state management.
+5. Motion and web animation — GSAP, micro-interactions and motion graphics.
+
+## Projects
+
+- BAZA — graphic design portfolio — https://baza-portfolio.vercel.app — Creative portfolio for a Barranquilla graphic designer: brand identity, print, editorial and social. Pinned horizontal and vertical scroll sections, parallax, magazine viewer, galleries per service and a direct WhatsApp quote builder. HTML, CSS, JavaScript, GSAP, ScrollTrigger, Vercel.
+- Allegretto Salmo 150 — music school — https://allegretto-150.vercel.app — Built from scratch: hero with player, interactive piano with sound, scroll-controlled program selector by age, metronome, a gallery of 680+ optimized photos by album, curtain-style route transitions and a map. Content managed with Sanity; technical SEO (JSON-LD, sitemap, per-route metadata). Next.js 15, TypeScript, GSAP, Lenis, Sanity CMS.
+- MSC Surveyors — https://mscsurveyors.org — Corporate site for an international marine inspection company. Custom Git-based CMS that syncs content to GitHub and triggers deployments; multilingual (ES/EN/ZH), admin panel with two-factor authentication, blog and image gallery. Next.js, TypeScript, Tailwind CSS, NextAuth.js, GitHub API, Framer Motion.
+- Juegos Intercolegiados Nacionales 2025 — https://www.juegosintercolegiados.com.co/ — Registration and management platform. Next.js, TypeScript, Tailwind CSS, Redux.
+- Fervor — https://fervor-landing-page.vercel.app — Event landing page. Next.js, TypeScript, Tailwind CSS.
+- Litsight landing page — https://litsight.pro/ — Next.js, TypeScript, Tailwind CSS.
+- Litsight platform — https://app.litsight.pro/ — Cloud platform for behavioral and competency assessments. Next.js, TypeScript, Tailwind CSS.
+- LITplay — https://play.litsight.pro/ — Workshops turned into interactive experiences; participants join with an access code.
+- Zentro — online bazaar (personal project) — https://zentro-woad.vercel.app/ — Catalogue, cart and payment gateway. Next.js, Tailwind CSS, Stripe, Supabase.

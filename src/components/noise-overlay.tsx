@@ -2,47 +2,116 @@
 
 import { useEffect, useRef } from "react";
 
-interface NoiseOverlayProps {
+export interface NoiseOverlayProps {
+  /** Opacidad del canal alpha por píxel del patrón (0–1) */
   intensity?: number;
+  /** Opacidad global del lienzo */
   opacity?: number;
+  mixBlendMode?: React.CSSProperties["mixBlendMode"];
+  /** Grano que se refresca suavemente (se desactiva con prefers-reduced-motion) */
+  animated?: boolean;
   className?: string;
 }
 
-export function NoiseOverlay({ intensity = 0.3, opacity = 0.15, className = "" }: NoiseOverlayProps) {
+const TILE = 160;
+
+function buildTile(intensity: number): HTMLCanvasElement {
+  const tile = document.createElement("canvas");
+  tile.width = TILE;
+  tile.height = TILE;
+  const tctx = tile.getContext("2d");
+  if (!tctx) return tile;
+  const imageData = tctx.createImageData(TILE, TILE);
+  const d = imageData.data;
+  const a = Math.round(Math.min(1, Math.max(0, intensity)) * 255);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255;
+    d[i] = v;
+    d[i + 1] = v;
+    d[i + 2] = v;
+    d[i + 3] = a;
+  }
+  tctx.putImageData(imageData, 0, 0);
+  return tile;
+}
+
+export function NoiseOverlay({
+  intensity = 0.38,
+  opacity = 0.11,
+  mixBlendMode = "overlay",
+  animated = true,
+  className = "",
+}: NoiseOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tileRef = useRef<HTMLCanvasElement | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || typeof window === "undefined") return;
 
-    const ctx = canvas.getContext("2d");
+    tileRef.current = null;
+
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    // Set canvas size
-    canvas.width = 256;
-    canvas.height = 256;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Generate noise
-    const imageData = ctx.createImageData(256, 256);
-    for (let i = 0; i < imageData.data.length; i += 4) {
-      const value = Math.random() * 255;
-      imageData.data[i] = value; // R
-      imageData.data[i + 1] = value; // G
-      imageData.data[i + 2] = value; // B
-      imageData.data[i + 3] = intensity * 255; // A
+    const runAnimated = animated && !reduced;
+
+    const paint = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!tileRef.current) tileRef.current = buildTile(intensity);
+      const pattern = ctx.createPattern(tileRef.current, "repeat");
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, w, h);
+      }
+    };
+
+    const refreshTile = () => {
+      tileRef.current = buildTile(intensity);
+      paint();
+    };
+
+    refreshTile();
+
+    const onResize = () => paint();
+    window.addEventListener("resize", onResize, { passive: true });
+
+    if (runAnimated) {
+      intervalRef.current = setInterval(refreshTile, 220);
     }
-    ctx.putImageData(imageData, 0, 0);
-  }, [intensity]);
+
+    document.body.classList.add("has-site-noise");
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      document.body.classList.remove("has-site-noise");
+    };
+  }, [intensity, animated]);
 
   return (
     <canvas
       ref={canvasRef}
-      className={`fixed inset-0 pointer-events-none z-50 mix-blend-overlay ${className}`}
+      aria-hidden
+      className={`fixed inset-0 pointer-events-none select-none z-[2] ${className}`}
       style={{
         opacity,
-        backgroundImage: `url(${canvasRef.current?.toDataURL()})`,
-        backgroundRepeat: "repeat",
-        backgroundSize: "256px 256px",
+        mixBlendMode,
       }}
     />
   );

@@ -1,217 +1,143 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
+import { Moon, Sun } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
-import { Button } from "@/components/ui/button"
-import { Menu, X, Sun, Moon, Globe } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { navItems } from "@/constants"
-import gsap from "gsap"
+import { getLenis, scramble, ScrollTrigger, onIntroReady, gsap } from "@/lib/motion"
+
+function useClock() {
+  const [t, setT] = useState("")
+  useEffect(() => {
+    const f = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+    const tick = () => setT(f.format(new Date()))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [])
+  return t
+}
 
 export function Header() {
-  const [isOpen, setIsOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState("home")
   const { theme, setTheme } = useTheme()
   const { language, setLanguage } = useLanguage()
-  const [scrolled, setScrolled] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState("home")
+  const hd = useRef<HTMLElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  const pill = useRef<HTMLSpanElement>(null)
+  const dock = useRef<HTMLElement>(null)
+  const prog = useRef<HTMLDivElement>(null)
+  const clock = useClock()
 
   useEffect(() => setMounted(true), [])
 
+  // Intro, solid background once scrolled, progress. The nav never hides: every section stays one click away
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = document.querySelectorAll("section[id]")
-      const scrollPosition = window.scrollY + 100
-
-      sections.forEach((section) => {
-        const sectionTop = (section as HTMLElement).offsetTop
-        const sectionHeight = (section as HTMLElement).offsetHeight
-        const sectionId = section.getAttribute("id") || ""
-
-        if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
-          setActiveSection(sectionId)
-        }
-      })
-
-      setScrolled(window.scrollY > 20)
-    }
-
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
+    const el = hd.current!
+    gsap.set(el, { yPercent: -120 })
+    const off = onIntroReady(() => gsap.to(el, { yPercent: 0, duration: 1.1, ease: "expo.out", delay: 0.6, clearProps: "transform" }))
+    const st = ScrollTrigger.create({
+      start: 0, end: "max",
+      onUpdate: (s) => {
+        const y = s.scroll()
+        el.classList.toggle("solid", y > 40)
+        if (prog.current) prog.current.style.transform = `scaleX(${s.progress})`
+      },
+    })
+    return () => { off(); st.kill() }
   }, [])
 
-  // Initial animation
+  // Active section tracking
   useEffect(() => {
-    if (mounted) {
-      gsap.fromTo(".header-content",
-        { y: -20, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", delay: 0.2 }
-      )
-    }
-  }, [mounted])
+    const ids = navItems.map((n) => n.href.slice(1))
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id) })
+    }, { rootMargin: "-45% 0px -50% 0px" })
+    ids.forEach((id) => { const s = document.getElementById(id); if (s) io.observe(s) })
+    return () => io.disconnect()
+  }, [])
 
-  const toggleMenu = () => {
-    setIsOpen(!isOpen)
-    if (!isOpen) {
-      gsap.fromTo(".mobile-nav-item",
-        { x: -20, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.3, stagger: 0.05, ease: "power2.out" }
-      )
-    }
-  }
+  // Sliding pill under the active link
+  useEffect(() => {
+    const a = nav.current?.querySelector(`a[href="#${active}"]`) as HTMLElement | null
+    if (!a || !pill.current) return
+    pill.current.style.width = `${a.offsetWidth}px`
+    pill.current.style.transform = `translateX(${a.offsetLeft - 5}px)`
+  }, [active, language, mounted])
+
+  // Mobile dock: keep the active section's chip in view
+  useEffect(() => {
+    const d = dock.current
+    const a = d?.querySelector(`a[href="#${active}"]`) as HTMLElement | null
+    if (d && a && getComputedStyle(d).display !== "none") d.scrollTo({ left: a.offsetLeft - (d.clientWidth - a.offsetWidth) / 2, behavior: "smooth" })
+  }, [active])
+
+  useEffect(() => {
+    const l = getLenis()
+    if (open) l?.stop(); else l?.start()
+    if (open) gsap.fromTo(".mm a.mm-l", { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.05, delay: 0.25 })
+  }, [open])
+
+  const label = (n: (typeof navItems)[number]) => (language === "es" ? n.name : n.nameEn)
+  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark")
+  const toggleLang = () => setLanguage(language === "es" ? "en" : "es")
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 w-full z-50 transition-all duration-500",
-        scrolled 
-          ? "bg-background/80 backdrop-blur-xl border-b border-border/50 py-3" 
-          : "bg-transparent py-4",
-      )}
-    >
-      <div className="container mx-auto px-4">
-        <div className="header-content flex items-center justify-between">
-          {/* Logo */}
-          <Link 
-            href="#home" 
-            className="flex items-center gap-3 group"
-            onClick={() => setActiveSection("home")}
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white font-display font-bold text-lg group-hover:scale-110 transition-transform duration-300">
-              D
-            </div>
-            <span className="font-display font-bold text-xl hidden sm:block">
-              Daniel<span className="text-primary">.</span>
-            </span>
-          </Link>
+    <>
+      <div className="hd-prog" ref={prog} />
+      <header className="hd" ref={hd}>
+        <a href="#home" className="hd-logo" aria-label="Daniel Escorcia">
+          <span className="hd-mark">DE</span>
+          <span className="hd-name">Daniel Escorcia<small>{language === "es" ? "Ingeniero de Sistemas · Web" : "Systems Engineer · Web"}</small></span>
+        </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 bg-muted/50 backdrop-blur-sm rounded-full px-2 py-1.5 border border-border/50">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 relative",
-                  activeSection === item.href.substring(1)
-                    ? "text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => setActiveSection(item.href.substring(1))}
-              >
-                {activeSection === item.href.substring(1) && (
-                  <span className="absolute inset-0 bg-primary rounded-full -z-10" />
-                )}
-                {language === "es" ? item.name : item.nameEn}
-              </Link>
-            ))}
-          </nav>
+        <nav className="hd-nav" ref={nav} aria-label={language === "es" ? "Navegación principal" : "Main navigation"}>
+          <span className="hd-pill" ref={pill} />
+          {navItems.map((n) => (
+            <a key={n.href} href={n.href} className={active === n.href.slice(1) ? "on" : ""}
+              onMouseEnter={(e) => scramble(e.currentTarget.querySelector("span")!, label(n), 420)}>
+              <span key={language}>{label(n)}</span>
+            </a>
+          ))}
+        </nav>
 
-          {/* Actions - Box similar al nav */}
-          <div className="flex items-center gap-2">
-            {/* Desktop: Theme and Language in box */}
-            <div className="hidden md:flex items-center gap-1 bg-muted/50 backdrop-blur-sm rounded-full px-2 py-1.5 border border-border/50">
-              {/* Theme Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                aria-label="Toggle theme"
-                className="rounded-full hover:bg-primary/10"
-              >
-                {mounted && theme === "dark" ? (
-                  <Sun className="h-5 w-5" />
-                ) : (
-                  <Moon className="h-5 w-5" />
-                )}
-              </Button>
+        <div className="hd-right">
+          <span className="hd-clock hd-desk">BAQ <b>●</b> {clock}</span>
+          <button className="hd-btn hd-desk" onClick={toggleLang} aria-label={language === "es" ? "Switch to English" : "Cambiar a español"}>
+            <span className={language === "es" ? "on" : "off"}>ES</span>/<span className={language === "en" ? "on" : "off"}>EN</span>
+          </button>
+          <button className="hd-btn" onClick={toggleTheme} aria-label={language === "es" ? "Cambiar tema" : "Toggle theme"}>
+            {mounted && theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+          <button className={`hd-btn hd-ham ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-label={language === "es" ? (open ? "Cerrar menú" : "Abrir menú") : open ? "Close menu" : "Open menu"} aria-expanded={open}>
+            <i /><i /><i />
+          </button>
+        </div>
+      </header>
 
-              {/* Language Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setLanguage(language === "es" ? "en" : "es")}
-                aria-label="Toggle language"
-                className="rounded-full hover:bg-primary/10"
-              >
-                <span className="text-xs font-mono font-bold">
-                  {language === "es" ? "EN" : "ES"}
-                </span>
-              </Button>
-            </div>
+      <nav className={`dock ${open ? "off" : ""}`} ref={dock} aria-label={language === "es" ? "Secciones" : "Sections"}>
+        {navItems.map((n, i) => (
+          <a key={n.href} href={n.href} className={active === n.href.slice(1) ? "on" : ""} aria-current={active === n.href.slice(1) ? "true" : undefined}>
+            <small>0{i + 1}</small>{label(n)}
+          </a>
+        ))}
+      </nav>
 
-            {/* Mobile: Theme, Language and Menu Toggle in box */}
-            <div className="flex md:hidden items-center gap-1 bg-muted/50 backdrop-blur-sm rounded-full px-2 py-1.5 border border-border/50">
-              {/* Theme Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                aria-label="Toggle theme"
-                className="rounded-full hover:bg-primary/10"
-              >
-                {mounted && theme === "dark" ? (
-                  <Sun className="h-5 w-5" />
-                ) : (
-                  <Moon className="h-5 w-5" />
-                )}
-              </Button>
-
-              {/* Language Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setLanguage(language === "es" ? "en" : "es")}
-                aria-label="Toggle language"
-                className="rounded-full hover:bg-primary/10"
-              >
-                <span className="text-xs font-mono font-bold">
-                  {language === "es" ? "EN" : "ES"}
-                </span>
-              </Button>
-
-              {/* Mobile Menu Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full hover:bg-primary/10"
-                onClick={toggleMenu}
-                aria-label="Toggle menu"
-              >
-                {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </Button>
-            </div>
-          </div>
+      <div className={`mm ${open ? "open" : ""}`} aria-hidden={!open}>
+        {navItems.map((n, i) => (
+          <a key={n.href} href={n.href} className="mm-l disp" onClick={() => setOpen(false)}>
+            <small>0{i + 1}</small>{label(n)}
+          </a>
+        ))}
+        <div className="mm-foot">
+          <button className="hd-btn" onClick={toggleLang}>{language === "es" ? "English" : "Español"}</button>
+          <button className="hd-btn" onClick={toggleTheme}>{mounted && theme === "dark" ? (language === "es" ? "Claro" : "Light") : language === "es" ? "Oscuro" : "Dark"}</button>
+          <span className="hd-btn">BAQ {clock}</span>
         </div>
       </div>
-
-      {/* Mobile Navigation */}
-      {isOpen && (
-        <div className="md:hidden bg-background/95 backdrop-blur-xl border-b border-border/50">
-          <nav className="container mx-auto px-4 py-4 flex flex-col space-y-1">
-            {navItems.map((item, index) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "mobile-nav-item px-4 py-3 rounded-xl text-sm font-medium transition-all",
-                  activeSection === item.href.substring(1)
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-                onClick={() => {
-                  setActiveSection(item.href.substring(1))
-                  setIsOpen(false)
-                }}
-              >
-                {language === "es" ? item.name : item.nameEn}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
-    </header>
+    </>
   )
 }

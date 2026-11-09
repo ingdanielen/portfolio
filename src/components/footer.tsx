@@ -1,147 +1,62 @@
 "use client"
 
-import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
+import { ArrowUp, ArrowUpRight } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
-import { Github, Linkedin, Mail, Instagram, ArrowUpRight, Heart } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { footerContent } from "@/constants"
+import { footerContent, navItems } from "@/constants"
+import { gsap, useGSAP, getLenis, prefersReduced } from "@/lib/motion"
+
+const SOCIAL = [
+  { name: "LinkedIn", url: "https://www.linkedin.com/in/daniel-escorcia-b68182269/" },
+  { name: "GitHub", url: "https://github.com/ingdanielen" },
+  { name: "Instagram", url: "https://www.instagram.com/daniel.ricardopr/" },
+]
 
 export default function Footer() {
   const { language } = useLanguage()
-  const currentContent = footerContent[language as keyof typeof footerContent] || footerContent.es
+  const c = footerContent[language]
+  const root = useRef<HTMLElement>(null)
+  const [year, setYear] = useState(2025)
+  useEffect(() => setYear(new Date().getFullYear()), [])
 
-  const currentYear = new Date().getFullYear()
+  useGSAP(() => {
+    if (prefersReduced()) return
+    const chars = root.current!.querySelectorAll(".ft-name .ch")
+    gsap.fromTo(chars, { yPercent: 100, rotate: (i) => (i % 2 ? 8 : -8) }, {
+      yPercent: 0, rotate: 0, ease: "none", stagger: 0.04,
+      scrollTrigger: { trigger: root.current!.querySelector(".ft-name"), start: "top bottom", end: "bottom bottom", scrub: true },
+    })
+  }, { scope: root })
 
-  const socialLinks = [
-    { 
-      icon: Github, 
-      href: "https://github.com/ingdanielen", 
-      label: "GitHub" 
-    },
-    { 
-      icon: Linkedin, 
-      href: "https://www.linkedin.com/in/daniel-escorcia-b68182269/", 
-      label: "LinkedIn" 
-    },
-    { 
-      icon: Instagram, 
-      href: "https://www.instagram.com/daniel.ricardopr/", 
-      label: "Instagram" 
-    },
-    { 
-      icon: Mail, 
-      href: "mailto:contacto@danielescorcia.dev", 
-      label: "Email" 
-    },
-  ]
-
-  const navLinks = [
-    { href: "#home", label: language === "es" ? "Inicio" : "Home" },
-    { href: "#about", label: language === "es" ? "Sobre mí" : "About" },
-    { href: "#projects", label: language === "es" ? "Proyectos" : "Projects" },
-    { href: "#skills", label: language === "es" ? "Habilidades" : "Skills" },
-    { href: "#contact", label: language === "es" ? "Contacto" : "Contact" },
-  ]
+  const toTop = () => { const l = getLenis(); if (l) l.scrollTo(0, { duration: 2 }); else window.scrollTo({ top: 0, behavior: "smooth" }) }
+  const cv = language === "es" ? "/pdf/Daniel Escorcia - Desarrollador Web.pdf" : "/pdf/Daniel Escorcia - Web Developer.pdf"
 
   return (
-    <footer className="relative overflow-hidden border-t border-border/50 bg-muted/30">
-      {/* Background */}
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-primary/5 rounded-full blur-[150px]" />
+    <footer className="ft" ref={root}>
+      <div className="ft-top">
+        <div className="ft-cta disp">
+          {language === "es" ? "¿Tienes un proyecto?" : "Got a project?"}<br />
+          <a href="#contact">{language === "es" ? "Escríbeme" : "Write me"} <ArrowUpRight size={48} /></a>
+        </div>
+        <div className="ft-col">
+          <h6 className="mono">{language === "es" ? "Navegación" : "Navigation"}</h6>
+          {navItems.map((n) => <a key={n.href} href={n.href}>{language === "es" ? n.name : n.nameEn}</a>)}
+        </div>
+        <div className="ft-col">
+          <h6 className="mono">{language === "es" ? "Redes" : "Social"}</h6>
+          {SOCIAL.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>)}
+          <a href={cv} download>{language === "es" ? "Descargar CV" : "Download CV"} ↓</a>
+        </div>
       </div>
 
-      <div className="container mx-auto px-4">
-        {/* Main Footer */}
-        <div className="py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-          {/* Brand */}
-          <div className="lg:col-span-2 space-y-6">
-            <Link href="#home" className="inline-flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white font-display font-bold text-xl">
-                D
-              </div>
-              <span className="font-display font-bold text-2xl">Daniel Escorcia</span>
-            </Link>
-            <p className="text-muted-foreground max-w-md leading-relaxed">
-              {language === "es" 
-                ? "Desarrollador Frontend especializado en crear experiencias digitales modernas, interactivas y de alto impacto." 
-                : "Frontend Developer specialized in creating modern, interactive, and high-impact digital experiences."}
-            </p>
-            
-            {/* Social Links */}
-            <div className="flex gap-3">
-              {socialLinks.map((social) => (
-                <Button
-                  key={social.label}
-                  variant="outline"
-                  size="icon"
-                  className="rounded-full border-border/50 hover:border-primary hover:bg-primary/5 hover:scale-110 transition-all"
-                  asChild
-                >
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                  >
-                    <social.icon className="h-4 w-4" />
-                  </a>
-                </Button>
-              ))}
-            </div>
-          </div>
+      <div className="ft-name disp" aria-label="Daniel Escorcia" style={{ overflow: "hidden" }}>
+        {"ESCORCIA".split("").map((ch, i) => <span key={i} className="ch">{ch}</span>)}
+      </div>
 
-          {/* Quick Links */}
-          <div className="space-y-4">
-            <h4 className="font-display font-semibold text-lg">
-              {language === "es" ? "Enlaces rápidos" : "Quick Links"}
-            </h4>
-            <nav className="flex flex-col space-y-3">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1 group"
-                >
-                  {link.label}
-                  <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Contact CTA */}
-          <div className="space-y-4">
-            <h4 className="font-display font-semibold text-lg">
-              {language === "es" ? "¿Tienes un proyecto?" : "Have a project?"}
-            </h4>
-            <p className="text-muted-foreground text-sm">
-              {language === "es" 
-                ? "Hablemos sobre cómo puedo ayudarte a construir algo increíble." 
-                : "Let's talk about how I can help you build something amazing."}
-            </p>
-            <Button asChild className="rounded-full">
-              <Link href="#contact">
-                {language === "es" ? "Contáctame" : "Contact me"}
-                <ArrowUpRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-
-        {/* Bottom Bar */}
-        <div className="py-6 border-t border-border/50 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-muted-foreground flex items-center gap-1">
-            © {currentYear} Daniel Escorcia. 
-            <span className="inline-flex items-center gap-1">
-              {language === "es" ? "Hecho con" : "Made with"}
-              <Heart className="w-3 h-3 text-red-500 fill-red-500" />
-              {language === "es" ? "y mucho café" : "and lots of coffee"}
-            </span>
-          </p>
-          <p className="text-sm text-muted-foreground font-mono">
-            {language === "es" ? "Construido con" : "Built with"} Next.js, TypeScript & GSAP
-          </p>
-        </div>
+      <div className="ft-bot mono">
+        <span>© {year} Daniel Escorcia. {c.rights}</span>
+        <span>{c.madeWith} Next.js + GSAP {c.by} Daniel</span>
+        <button className="ft-up" onClick={toTop} aria-label={language === "es" ? "Volver arriba" : "Back to top"}><ArrowUp size={20} /></button>
       </div>
     </footer>
   )
