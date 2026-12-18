@@ -1,5 +1,5 @@
 import type React from "react"
-import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { LanguageProvider } from "@/components/language-provider"
@@ -9,24 +9,28 @@ import type { Viewport } from "next"
 import { seoMetadata, generateJsonLd, siteConfig } from "./metadata"
 
 // Display font - variable grotesk; the width axis gives the condensed poster cut
-const displayFont = Bricolage_Grotesque({
-  subsets: ["latin"],
+const displayFont = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
   variable: "--font-display",
-  axes: ["wdth", "opsz"],
+  weight: "200 800",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
 })
 
 // Body font - Clean, readable
-const dmSans = DM_Sans({
-  subsets: ["latin"],
+const dmSans = localFont({
+  src: "./fonts/dm-sans.woff2",
   variable: "--font-dm-sans",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "100 1000",
+  display: "swap",
 })
 
 // Mono font - code labels, timecodes, tags
-const monoFont = JetBrains_Mono({
-  subsets: ["latin"],
+const monoFont = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-mono-tc",
-  weight: ["400", "500", "700"],
+  weight: "100 800",
+  display: "swap",
 })
 
 export const metadata = seoMetadata
