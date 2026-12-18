@@ -27,6 +27,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
       ],
     },
+    {
+      url: u("/cotizar"),
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: { languages: { "es-CO": u("/cotizar"), "en-US": u("/cotizar?lang=en") } },
+    },
     { url: u("/llms.txt"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: u(siteConfig.cv.es), lastModified: now, changeFrequency: "yearly", priority: 0.6 },
     { url: u(siteConfig.cv.en), lastModified: now, changeFrequency: "yearly", priority: 0.6 },

@@ -7,6 +7,7 @@ import { Projects } from "@/components/projects"
 import { Skills } from "@/components/skills"
 import { ContentGallery } from "@/components/content-gallery"
 import { Contact } from "@/components/contact"
+import { QuoteTeaser } from "@/components/quote-teaser"
 import Footer from "@/components/footer"
 import { FloatingNav } from "@/components/floating-buttons"
 import { SmoothScroll } from "@/components/smooth-scroll"
@@ -29,6 +30,7 @@ export default function Home() {
         <Projects />
         <Skills />
         <ContentGallery />
+        <QuoteTeaser />
         <Contact />
       </main>
       <Footer />
