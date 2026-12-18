@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
-import { Moon, Sun } from "lucide-react"
+import { ArrowUpRight, Moon, Sun } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { navItems } from "@/constants"
 import { getLenis, scramble, ScrollTrigger, onIntroReady, gsap } from "@/lib/motion"
@@ -106,6 +106,9 @@ export function Header() {
 
         <div className="hd-right">
           <span className="hd-clock hd-desk">BAQ <b>●</b> {clock}</span>
+          <a href={`/cotizar${language === "en" ? "?lang=en" : ""}`} className="hd-btn hd-cta" data-cursor={language === "es" ? "COTIZAR" : "QUOTE"}>
+            <ArrowUpRight size={14} /><span className="t">{language === "es" ? "Cotizar" : "Get a quote"}</span>
+          </a>
           <button className="hd-btn hd-desk" onClick={toggleLang} aria-label={language === "es" ? "Switch to English" : "Cambiar a español"}>
             <span className={language === "es" ? "on" : "off"}>ES</span>/<span className={language === "en" ? "on" : "off"}>EN</span>
           </button>
@@ -135,6 +138,7 @@ export function Header() {
         <div className="mm-foot">
           <button className="hd-btn" onClick={toggleLang}>{language === "es" ? "English" : "Español"}</button>
           <button className="hd-btn" onClick={toggleTheme}>{mounted && theme === "dark" ? (language === "es" ? "Claro" : "Light") : language === "es" ? "Oscuro" : "Dark"}</button>
+          <a className="hd-btn" href={`/cotizar${language === "en" ? "?lang=en" : ""}`}>{language === "es" ? "Cotizar proyecto" : "Get a quote"}</a>
           <span className="hd-btn">BAQ {clock}</span>
         </div>
       </div>

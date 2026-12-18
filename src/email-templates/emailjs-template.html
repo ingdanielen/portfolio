@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!--
+  EmailJS template — Daniel Escorcia (SOURCE x STAGE)
+  Shared by the contact form and the quote wizard.
+
+  Variables the site sends (write them with double braces in the template;
+  content_html goes in TRIPLE braces because it is HTML the site already escaped):
+    kind          "Nueva cotización" / "Nuevo mensaje"
+    subject       subject line
+    name, email   sender
+    date, time
+    content_html  formatted body
+    message       legacy plain body (new site versions send it empty)
+    message_plain plain-text copy (not shown)
+
+  EmailJS settings for this template:
+    Subject:  the subject variable
+    Reply To: the email variable
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>{{subject}}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700;12..96,75..100,800&family=DM+Sans:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; padding: 0; background: #090B10; -webkit-text-size-adjust: 100%; }
+    :root { color-scheme: dark; }
+    a { color: #9AA8FF; }
+    @media (max-width: 620px) {
+      .wrap { width: 100% !important; }
+      .px { padding-left: 20px !important; padding-right: 20px !important; }
+      .h1 { font-size: 34px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#090B10;">
+  <!-- preheader (inbox preview text) -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{kind}} de {{name}} · {{subject}}</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#090B10;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+          <!-- top line: brand + timestamp -->
+          <tr>
+            <td style="padding:0 0 14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                      <td width="34" height="34" align="center" style="width:34px;height:34px;background:#4C66FF;color:#FFFFFF;font-family:'Bricolage Grotesque','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:15px;letter-spacing:-0.5px;">DE</td>
+                      <td style="padding-left:10px;font-family:'JetBrains Mono',Consolas,monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#E9EDF5;line-height:1.4;">Daniel Escorcia<br><span style="color:#8A90A2;">Portafolio · Web</span></td>
+                    </tr></table>
+                  </td>
+                  <td align="right" style="vertical-align:middle;font-family:'JetBrains Mono',Consolas,monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#8A90A2;">{{date}} · {{time}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- stage: dark hero -->
+          <tr>
+            <td class="px" style="background:#121621;border:1px solid #262B38;border-bottom:0;padding:30px 28px 28px;">
+              <div style="font-family:'JetBrains Mono',Consolas,monospace;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#7C8DFF;">
+                <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2EE06A;margin-right:8px;vertical-align:middle;"></span>{{kind}}
+              </div>
+              <div class="h1" style="margin-top:14px;font-family:'Bricolage Grotesque','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:42px;line-height:0.95;letter-spacing:-1px;text-transform:uppercase;color:#FFFFFF;">{{subject}}</div>
+              <!-- sender -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;border-top:1px solid #262B38;">
+                <tr>
+                  <td style="padding-top:16px;font-family:'DM Sans',Arial,sans-serif;">
+                    <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8A90A2;font-family:'JetBrains Mono',Consolas,monospace;">De</div>
+                    <div style="margin-top:4px;font-size:17px;font-weight:600;color:#FFFFFF;">{{name}}</div>
+                    <a href="mailto:{{email}}" style="font-size:14px;color:#9AA8FF;text-decoration:none;">{{email}}</a>
+                  </td>
+                  <td align="right" style="padding-top:16px;vertical-align:bottom;">
+                    <a href="mailto:{{email}}?subject=Re:%20{{subject}}" style="display:inline-block;padding:13px 18px;background:#4C66FF;color:#FFFFFF;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;text-decoration:none;">Responder ↗</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- accent rule -->
+          <tr><td style="height:4px;background:#4C66FF;font-size:0;line-height:0;">&nbsp;</td></tr>
+
+          <!-- body (built by the site) -->
+          <tr>
+            <td style="background:#10131B;border:1px solid #262B38;border-top:0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                {{{content_html}}}
+                <!-- legacy: plain message (older site versions send only this; new versions send it empty) -->
+                <tr><td style="padding:20px 28px 24px;font-family:'DM Sans',Arial,sans-serif;font-size:15px;line-height:1.7;color:#E9EDF5;white-space:pre-wrap;">{{message}}</td></tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- footer -->
+          <tr>
+            <td class="px" style="padding:18px 4px 0;font-family:'JetBrains Mono',Consolas,monospace;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:#6B7180;line-height:1.8;">
+              Enviado desde danielescorcia.dev · Responder a este correo le escribe directamente a {{name}}
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -5,6 +5,7 @@ import emailjs from "@emailjs/browser"
 import { ArrowUpRight, Copy, Check, Github, Instagram, Linkedin } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { contactContent } from "@/constants"
+import { contactHtml } from "@/lib/quote/email"
 import { gsap, useGSAP, prefersReduced } from "@/lib/motion"
 import { VelocityTrack } from "@/components/marquee"
 
@@ -64,7 +65,10 @@ export function Contact() {
         name: formState.name,
         email: formState.email,
         subject: formState.subject,
-        message: formState.message,
+        message: "",
+        message_plain: formState.message,
+        kind: language === "es" ? "Nuevo mensaje" : "New message",
+        content_html: contactHtml(formState.message),
         date: new Date().toLocaleDateString(),
         time: new Date().toLocaleTimeString(),
       }
@@ -120,6 +124,10 @@ export function Contact() {
       <div className="ct-grid">
         <div className="ct-info">
           <p data-rv="up">{currentContent.description}</p>
+          <a className="ct-brief" href={`/cotizar${language === "en" ? "?lang=en" : ""}`} data-rv="up">
+            <span>{language === "es" ? "¿Prefieres un brief guiado? Cotiza en 5 minutos" : "Prefer a guided brief? Get a quote in 5 minutes"}</span>
+            <ArrowUpRight size={16} />
+          </a>
           <div className="ct-list" data-rv="up">
             <div className="ct-li">
               <span className="k mono">Email</span>
