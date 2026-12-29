@@ -4,7 +4,7 @@
 import { createHash, randomBytes } from "node:crypto"
 import { writeFileSync } from "node:fs"
 
-const site = (process.argv[2] || "https://portfolio-rho-ivory-sbq3jfbkkh.vercel.app").replace(/\/+$/, "")
+const site = (process.argv[2] || "https://portfolio-daniel-ricardo.vercel.app").replace(/\/+$/, "")
 const key = randomBytes(32).toString("base64url")
 const hash = createHash("sha256").update(key).digest("hex")
 

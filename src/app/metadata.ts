@@ -4,8 +4,10 @@ import type { Metadata } from "next"
 import { projectsContent } from "@/constants/projects"
 import type { SiteSettings } from "@/lib/settings"
 
-/** The public domain. Set NEXT_PUBLIC_SITE_URL in Vercel (e.g. https://danielescorcia.dev) once the domain is live. */
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://danielescorcia.dev").replace(/\/+$/, "")
+/** The public address. Vercel reports the project's production domain at build time, so a custom domain is picked up on the next deploy.
+    NEXT_PUBLIC_SITE_URL overrides it. Server only: do not import siteConfig.url from a client component. */
+const VERCEL_DOMAIN = process.env.VERCEL_PROJECT_PRODUCTION_URL
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (VERCEL_DOMAIN ? `https://${VERCEL_DOMAIN}` : "https://portfolio-daniel-ricardo.vercel.app")).replace(/\/+$/, "")
 
 export const siteConfig = {
   name: "Daniel Escorcia",

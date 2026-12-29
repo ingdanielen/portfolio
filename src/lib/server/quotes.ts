@@ -66,8 +66,9 @@ export async function saveQuote(input: { id: string; ref: string; lang: Lang; st
     if (e instanceof ConflictError) return // a retry of something already saved
     throw e
   }
-  // The record is safe from here on: a failed index is rebuilt by syncIndex()
-  await updateDoc<Index>(INDEX, emptyIndex, (d) => place(d, record)).catch((e) => console.error("quote index:", e))
+  // The record is safe from here on. Try the index twice; after that, syncIndex() rebuilds it within a day
+  const addRow = () => updateDoc<Index>(INDEX, emptyIndex, (d) => place(d, record))
+  await addRow().catch(addRow).catch((e) => console.error("quote index:", e))
 }
 
 /** Puts back anything missing from the index and drops rows whose record is gone. */

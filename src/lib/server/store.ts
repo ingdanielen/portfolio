@@ -35,10 +35,19 @@ const file = (key: string) => {
 }
 const tag = (s: string) => createHash("sha1").update(s).digest("hex")
 
+/** Files have no compare-and-swap, so local reads and writes of one key wait their turn (Blob does it itself with ifMatch).
+    On globalThis because Next bundles pages, actions and routes separately. */
+const queue = ((globalThis as { __deQueue?: Map<string, Promise<unknown>> }).__deQueue ??= new Map())
+function inTurn<T>(key: string, job: () => Promise<T>): Promise<T> {
+  const run = (queue.get(key) ?? Promise.resolve()).then(job, job)
+  queue.set(key, run.catch(() => {}))
+  return run
+}
+
 export async function readDoc<T>(key: string): Promise<Doc<T> | null> {
   const mode = storageMode()
   if (mode === "none") throw new NoStorageError()
-  if (mode === "local") {
+  if (mode === "local") return inTurn(key, async () => {
     try {
       const raw = await fs.readFile(file(key), "utf8")
       return { data: JSON.parse(raw) as T, etag: tag(raw) }
@@ -46,7 +55,7 @@ export async function readDoc<T>(key: string): Promise<Doc<T> | null> {
       if ((e as NodeJS.ErrnoException).code === "ENOENT") return null
       throw e
     }
-  }
+  })
   // useCache: false reads from origin; the CDN copy can be a minute old after a write
   const r = await get(PREFIX + key, { access: "private", useCache: false })
   if (!r || r.statusCode !== 200) return null
@@ -58,7 +67,7 @@ export async function writeDoc(key: string, data: unknown, etag: string | null):
   const mode = storageMode()
   if (mode === "none") throw new NoStorageError()
   const raw = JSON.stringify(data)
-  if (mode === "local") {
+  if (mode === "local") return inTurn(key, async () => {
     const p = file(key)
     await fs.mkdir(path.dirname(p), { recursive: true })
     if (etag === null) {
@@ -71,8 +80,7 @@ export async function writeDoc(key: string, data: unknown, etag: string | null):
     const now = await fs.readFile(p, "utf8").catch(() => null)
     if (now === null || tag(now) !== etag) throw new ConflictError()
     await fs.writeFile(p, raw)
-    return
-  }
+  })
   try {
     await put(PREFIX + key, raw, {
       access: "private",
