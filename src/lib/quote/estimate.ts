@@ -1,5 +1,5 @@
 import {
-  BRAND, CHANNELS, CONTENT_KINDS, CONTENT_READY, DEADLINE, DESIGN_LEVEL, DOMAIN, FEATURES, GOALS, HOSTING,
+  BRAND, CHANNELS, CONTENT_KINDS, CONTENT_READY, DEADLINE, DESIGN_LEVEL, DOMAIN, FEATURES, FOLLOWUPS, GOALS, HOSTING,
   MAINTENANCE, PLATFORMS, PRIORITIES, PRODUCTS, ROLLOUT, SCOPE, STATUS, findOpt, productName,
 } from "./catalog"
 import type { L, Lang, ProductType, QuoteState } from "./types"
@@ -178,6 +178,11 @@ export function briefText(s: QuoteState, e: Estimate | null, lang: Lang, ref: st
   if (s.pitch.trim()) lines.push(`- ${T("En una frase", "In one line")}: ${s.pitch.trim()}`)
   if (s.industry.trim()) lines.push(`- ${T("Sector", "Industry")}: ${s.industry.trim()}`)
   lines.push(`- ${T("Objetivos", "Goals")}: ${s.goals.map((g) => lbl(findOpt(GOALS, g)?.label, lang)).join(", ") || "—"}`)
+  s.goals.forEach((g) => (FOLLOWUPS[g] ?? []).forEach((q) => {
+    const a = s.followups[`${g}:${q.id}`]
+    if (a) lines.push(`  - ${q.title[lang]} ${lbl(findOpt(q.options, a)?.label, lang)}`)
+  }))
+  if (s.audience.trim()) lines.push(`- ${T("Público", "Audience")}: ${s.audience.trim()}`)
   lines.push("")
   lines.push(`## ${T("Tamaño", "Size")}`)
   if (t) SCOPE.filter((q) => q.types.includes(t)).forEach((q) => {
@@ -200,6 +205,8 @@ export function briefText(s: QuoteState, e: Estimate | null, lang: Lang, ref: st
   lines.push("")
   lines.push(`## ${T("Técnico", "Technical")}`)
   lines.push(`- ${T("Situación", "Starting point")}: ${lbl(findOpt(STATUS, s.status)?.label, lang)}`)
+  if (s.currentUrl.trim()) lines.push(`- ${T("Sitio actual", "Current site")}: ${s.currentUrl.trim()}`)
+  if (s.currentPain.trim()) lines.push(`- ${T("Lo que no funciona hoy", "What doesn't work today")}: ${s.currentPain.trim()}`)
   lines.push(`- ${T("Dominio", "Domain")}: ${lbl(findOpt(DOMAIN, s.domain)?.label, lang)}`)
   lines.push(`- Hosting: ${lbl(findOpt(HOSTING, s.hosting)?.label, lang)}`)
   lines.push(`- ${T("Mantenimiento", "Maintenance")}: ${lbl(findOpt(MAINTENANCE, s.maintenance)?.label, lang)}`)

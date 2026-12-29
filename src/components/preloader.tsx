@@ -19,6 +19,8 @@ const LINES = {
   ],
 }
 
+const HERO = { src: "", srcset: "/opt/me-no-bg3-sm.webp 820w, /opt/me-no-bg3.webp 1800w", sizes: "(max-width: 768px) 80vw, 45vw" }
+
 function finish() {
   if (document.documentElement.dataset.intro === "done") return
   document.documentElement.dataset.intro = "done"
@@ -45,16 +47,25 @@ export function Preloader() {
     const total = LINES.es.flat().join("").length
 
     // Real loading progress over critical images, with a minimum show time
-    const critical = ["/opt/me-no-bg3.webp", ...THUMBS.map((t) => opt(t, "sm"))]
+    const critical = [HERO, ...THUMBS.map((t) => ({ src: opt(t, "sm"), srcset: "", sizes: "" }))]
     let loaded = 0
-    critical.forEach((s) => { const im = new Image(); im.onload = im.onerror = () => { loaded++ }; im.src = s })
+    critical.forEach((s) => {
+      const im = new Image()
+      im.onload = im.onerror = () => { loaded++ }
+      // same srcset/sizes as the <img> in the hero, so a phone never also downloads the desktop cut
+      if (s.srcset) { im.sizes = s.sizes; im.srcset = s.srcset } else im.src = s.src
+    })
+    // Full show on the first visit; coming back within the same session it plays quicker
+    let seen = false
+    try { seen = sessionStorage.getItem("de:intro") === "1" } catch {}
+    const minMs = seen ? 800 : 2000
 
     const t0 = performance.now()
     let shown = 0
     let raf = 0
     let flash = 0
     const loop = () => {
-      const minT = Math.min(1, (performance.now() - t0) / 2000)
+      const minT = Math.min(1, (performance.now() - t0) / minMs)
       const target = Math.min(loaded / critical.length, minT) * 100
       shown += (target - shown) * 0.1
       if (target >= 100 && shown > 99.3) shown = 100
@@ -78,6 +89,7 @@ export function Preloader() {
       const close = () => {
         if (closed) return
         closed = true
+        try { sessionStorage.setItem("de:intro", "1") } catch {}
         finish()
         document.documentElement.style.overflow = ""
         getLenis()?.start()

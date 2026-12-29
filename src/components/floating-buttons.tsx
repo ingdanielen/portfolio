@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { ArrowUp } from "lucide-react"
-import { ScrollTrigger, getLenis } from "@/lib/motion"
+import { ScrollTrigger, getLenis, isTouch } from "@/lib/motion"
 import { useLanguage } from "@/components/language-provider"
 
 /** Back-to-top button with a scroll-progress ring. */
@@ -11,13 +11,14 @@ export function FloatingNav() {
   const btn = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
+    const touch = isTouch()
     const st = ScrollTrigger.create({
       start: 0, end: "max",
       onUpdate: (s) => {
         const el = btn.current
         if (!el) return
         el.style.setProperty("--p", s.progress.toFixed(3))
-        el.classList.toggle("show", s.scroll() > window.innerHeight * 1.2 && s.progress < 0.96)
+        el.classList.toggle("show", s.scroll() > window.innerHeight * 1.2 && s.progress < 0.96 && (!touch || s.direction < 0))
       },
     })
     return () => st.kill()
@@ -27,7 +28,7 @@ export function FloatingNav() {
 
   return (
     <button ref={btn} className="fab" onClick={up} aria-label={language === "es" ? "Volver arriba" : "Back to top"}>
-      <svg className="ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="27" /></svg>
+      <svg className="fab-ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="27" /></svg>
       <ArrowUp size={18} />
     </button>
   )

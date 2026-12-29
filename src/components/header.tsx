@@ -6,8 +6,9 @@ import { ArrowUpRight, Moon, Sun } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { navItems } from "@/constants"
 import { getLenis, scramble, ScrollTrigger, onIntroReady, gsap } from "@/lib/motion"
+import { revealTheme } from "@/lib/theme-reveal"
 
-function useClock() {
+function Clock({ className }: { className?: string }) {
   const [t, setT] = useState("")
   useEffect(() => {
     const f = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
@@ -16,7 +17,7 @@ function useClock() {
     const id = setInterval(tick, 1000)
     return () => clearInterval(id)
   }, [])
-  return t
+  return className ? <span className={className}>BAQ {t}</span> : <span className="hd-clock hd-desk">BAQ <b>●</b> {t}</span>
 }
 
 export function Header() {
@@ -30,7 +31,6 @@ export function Header() {
   const pill = useRef<HTMLSpanElement>(null)
   const dock = useRef<HTMLElement>(null)
   const prog = useRef<HTMLDivElement>(null)
-  const clock = useClock()
 
   useEffect(() => setMounted(true), [])
 
@@ -48,6 +48,28 @@ export function Header() {
       },
     })
     return () => { off(); st.kill() }
+  }, [])
+
+  // The bar takes the tone of the inverted sections while they pass under it
+  useEffect(() => {
+    const el = hd.current!
+    let io: IntersectionObserver | undefined, t: ReturnType<typeof setTimeout>
+    const under = new Set<Element>()
+    const watch = () => {
+      io?.disconnect(); under.clear()
+      const mid = Math.round(el.offsetHeight / 2)
+      io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) under.add(e.target); else under.delete(e.target) })
+        const has = (c: string) => [...under].some((s) => s.classList.contains(c))
+        el.classList.toggle("inv", has("sk") || has("ft"))
+        el.classList.toggle("stage", has("rl-pin")) // the reel's stage is dark in both themes
+      }, { rootMargin: `${-mid}px 0px ${mid + 1 - window.innerHeight}px 0px` })
+      document.querySelectorAll(".sk, .ft, .rl-pin").forEach((s) => io!.observe(s))
+    }
+    const later = () => { clearTimeout(t); t = setTimeout(watch, 200) }
+    watch()
+    window.addEventListener("resize", later)
+    return () => { io?.disconnect(); clearTimeout(t); window.removeEventListener("resize", later) }
   }, [])
 
   // Active section tracking
@@ -82,7 +104,7 @@ export function Header() {
   }, [open])
 
   const label = (n: (typeof navItems)[number]) => (language === "es" ? n.name : n.nameEn)
-  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark")
+  const toggleTheme = (e: React.MouseEvent<HTMLElement>) => revealTheme(theme === "dark" ? "light" : "dark", setTheme, e)
   const toggleLang = () => setLanguage(language === "es" ? "en" : "es")
 
   return (
@@ -105,7 +127,7 @@ export function Header() {
         </nav>
 
         <div className="hd-right">
-          <span className="hd-clock hd-desk">BAQ <b>●</b> {clock}</span>
+          <Clock />
           <a href={`/cotizar${language === "en" ? "?lang=en" : ""}`} className="hd-btn hd-cta" data-cursor={language === "es" ? "COTIZAR" : "QUOTE"}>
             <ArrowUpRight size={14} /><span className="t">{language === "es" ? "Cotizar" : "Get a quote"}</span>
           </a>
@@ -139,7 +161,7 @@ export function Header() {
           <button className="hd-btn" onClick={toggleLang}>{language === "es" ? "English" : "Español"}</button>
           <button className="hd-btn" onClick={toggleTheme}>{mounted && theme === "dark" ? (language === "es" ? "Claro" : "Light") : language === "es" ? "Oscuro" : "Dark"}</button>
           <a className="hd-btn" href={`/cotizar${language === "en" ? "?lang=en" : ""}`}>{language === "es" ? "Cotizar proyecto" : "Get a quote"}</a>
-          <span className="hd-btn">BAQ {clock}</span>
+          <Clock className="hd-btn" />
         </div>
       </div>
     </>

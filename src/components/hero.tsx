@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react"
 import { ArrowDownRight, Download } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
+import { useSettings } from "@/components/settings-provider"
 import { heroContent } from "@/constants"
+import { availabilityLabel } from "@/lib/settings"
 import { gsap, useGSAP, onIntroReady, scramble, isTouch, prefersReduced } from "@/lib/motion"
 
 const ROLES = {
   es: ["Desarrollador Web", "Ingeniero de Sistemas", "Motion & GSAP", "Productor de contenido"],
   en: ["Web Developer", "Systems Engineer", "Motion & GSAP", "Content Producer"],
 }
-const STATUS = { es: "Disponible para proyectos", en: "Available for projects" }
 
 const Chars = ({ text }: { text: string }) => (
   <>{text.split("").map((c, i) => <span key={i} className="ch">{c}</span>)}</>
@@ -18,7 +19,9 @@ const Chars = ({ text }: { text: string }) => (
 
 export function Hero(_props: { useProfileImage?: boolean }) {
   const { language, isReady } = useLanguage()
-  const c = heroContent[language]
+  const site = useSettings()
+  const base = heroContent[language]
+  const c = { ...base, tagline: site.tagline[language] || base.tagline, description: site.description[language] || base.description }
   const root = useRef<HTMLElement>(null)
   const greet = useRef<HTMLSpanElement>(null)
   const [role, setRole] = useState(0)
@@ -93,6 +96,8 @@ export function Hero(_props: { useProfileImage?: boolean }) {
       <div className="hero-photo" data-depth="0.35">
         <img src="/opt/me-no-bg3.webp" srcSet="/opt/me-no-bg3-sm.webp 820w, /opt/me-no-bg3.webp 1800w" sizes="(max-width: 768px) 80vw, 45vw" alt={language === "es" ? "Daniel Escorcia, Ingeniero de Sistemas y desarrollador web" : "Daniel Escorcia, Systems Engineer and web developer"} width={1002} height={1432} fetchPriority="high" />
       </div>
+      {/* same tweens as n1 (shared class): a ghost of the name over the figure, so the covered letters still read */}
+      <div className="hero-name n1 echo disp" aria-hidden="true" style={{ overflow: "hidden" }}><Chars text={first} /></div>
       <div className="hero-name n2 disp" aria-hidden="true" style={{ overflow: "hidden" }}><Chars text={rest.join(" ")} /></div>
       </div>
 
@@ -111,7 +116,7 @@ export function Hero(_props: { useProfileImage?: boolean }) {
       </div>
 
       <div className="hero-side">
-        <span className="hero-status mono"><i />{STATUS[language]}</span>
+        <span className="hero-status mono" data-av={site.availability}><i />{availabilityLabel(site, language)}</span>
         <div className="hero-roles mono"><span key={`${role}-${language}`}>{ROLES[language][role]}</span></div>
       </div>
 

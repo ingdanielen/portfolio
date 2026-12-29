@@ -3,18 +3,19 @@
 import { useEffect, useRef, useState } from "react"
 import { ArrowUp, ArrowUpRight } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
+import { useSettings } from "@/components/settings-provider"
 import { footerContent, navItems } from "@/constants"
 import { gsap, useGSAP, getLenis, prefersReduced } from "@/lib/motion"
-
-const SOCIAL = [
-  { name: "LinkedIn", url: "https://www.linkedin.com/in/daniel-escorcia-b68182269/" },
-  { name: "GitHub", url: "https://github.com/ingdanielen" },
-  { name: "Instagram", url: "https://www.instagram.com/daniel.ricardopr/" },
-]
 
 export default function Footer() {
   const { language } = useLanguage()
   const c = footerContent[language]
+  const site = useSettings()
+  const social = [
+    { name: "LinkedIn", url: site.linkedin },
+    { name: "GitHub", url: site.github },
+    { name: "Instagram", url: site.instagram },
+  ].filter((x) => x.url)
   const root = useRef<HTMLElement>(null)
   const [year, setYear] = useState(2025)
   useEffect(() => setYear(new Date().getFullYear()), [])
@@ -44,7 +45,7 @@ export default function Footer() {
         </div>
         <div className="ft-col">
           <h6 className="mono">{language === "es" ? "Redes" : "Social"}</h6>
-          {SOCIAL.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>)}
+          {social.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>)}
           <a href={cv} download>{language === "es" ? "Descargar CV" : "Download CV"} ↓</a>
         </div>
       </div>

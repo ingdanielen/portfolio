@@ -4,8 +4,9 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { LanguageProvider } from "@/components/language-provider"
 import { Analytics } from "@/components/analytics"
-import { Suspense } from "react"
 import type { Viewport } from "next"
+import { SettingsProvider } from "@/components/settings-provider"
+import { getSettings } from "@/lib/server/settings"
 import { seoMetadata, generateJsonLd, siteConfig } from "./metadata"
 
 // Display font - variable grotesk; the width axis gives the condensed poster cut
@@ -43,12 +44,13 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const jsonLd = generateJsonLd()
+  const settings = await getSettings()
+  const jsonLd = generateJsonLd(settings)
 
   return (
     <html lang="es" suppressHydrationWarning>
@@ -66,11 +68,9 @@ export default function RootLayout({
         />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <LanguageProvider>
-            <Suspense fallback={null}>
-              <div className="grain" aria-hidden="true" />
-              {children}
-              <Analytics />
-            </Suspense>
+            <div className="grain" aria-hidden="true" />
+            <SettingsProvider value={settings}>{children}</SettingsProvider>
+            <Analytics />
           </LanguageProvider>
         </ThemeProvider>
       </body>

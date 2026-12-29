@@ -3,23 +3,28 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import emailjs from "@emailjs/browser"
 import { useTheme } from "next-themes"
+import { revealTheme } from "@/lib/theme-reveal"
 import {
   AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileDown, Mic, MicOff, Moon, Pencil, Play, Printer, RotateCcw, Sparkles, Sun, Wand2, X,
 } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
+import { useSettings } from "@/components/settings-provider"
+import { QUOTE_CLOSED } from "@/lib/settings"
 import { gsap, prefersReduced } from "@/lib/motion"
 import {
-  ASSIST, BRAND, CHANNELS, CONTENT_KINDS, CONTENT_READY, DEADLINE, DESIGN_LEVEL, DOMAIN, FEATURE_GROUPS, FEATURES, GOALS,
+  ASSIST, BRAND, CHANNELS, CONTENT_KINDS, CONTENT_READY, DEADLINE, DESIGN_LEVEL, DOMAIN, FEATURE_GROUPS, FEATURES, FOLLOWUPS, GOALS,
   HOSTING, INDUSTRIES, MAINTENANCE, PLATFORMS, PRIORITIES, PRODUCTS, RECOMMENDED, ROLLOUT, SCOPE, STATUS, findOpt, productName, recommend,
 } from "@/lib/quote/catalog"
 import { briefText, estimate, makeRef } from "@/lib/quote/estimate"
-import { briefHtml } from "@/lib/quote/email"
+import { analyze as analyzeBrief } from "@/lib/quote/analysis"
+import { briefHtml, noticeHtml } from "@/lib/quote/email"
 import { EXAMPLES, INDUSTRY_FEATURES, understand, type Understanding } from "@/lib/quote/infer"
 import { emptyQuote, type ExplainerId, type L, type Lang, type ProductType, type QuoteState } from "@/lib/quote/types"
 import { ExplainerModal } from "./explainer-modal"
 import { ProductGlyph } from "./product-glyph"
 import { SceneLoop } from "./scene-loop"
 import { SCENES } from "./explainers"
+import { Blueprint, BlueprintDrawer, ClientPlan, Coach } from "./guide"
 import { Choice, ExplainBtn, Multi, Question, Segmented, Spark, TextField } from "./quote-ui"
 import { CHANNEL_ICON, CONTENT_ICON, FEATURE_ICON, GOAL_ICON, INDUSTRY_ICON, PLATFORM_ICON, PRIORITY_ICON, optViz } from "./quote-viz"
 import { Calendar, Globe, Palette, Rocket, Ruler, Wrench } from "lucide-react"
@@ -54,7 +59,7 @@ const STEP_META: Record<Exclude<StepId, "intro" | "brief">, { title: L; lead: L 
   design: { title: { es: "Diseño y contenido", en: "Design and content" }, lead: { es: "Cómo se verá y quién aporta textos, fotos y videos.", en: "How it will look and who provides copy, photos and videos." } },
   tech: { title: { es: "Lo técnico, sin tecnicismos", en: "The technical part, minus the jargon" }, lead: { es: "Dónde vivirá y qué pasa después del lanzamiento.", en: "Where it will live and what happens after launch." } },
   timing: { title: { es: "Tiempos y prioridades", en: "Timing and priorities" }, lead: { es: "Para planear un calendario realista contigo.", en: "To plan a realistic timeline with you." } },
-  contact: { title: { es: "¿A quién le respondo?", en: "Who should I reply to?" }, lead: { es: "Solo uso estos datos para enviarte la propuesta.", en: "I only use this to send you the proposal." } },
+  contact: { title: { es: "¿A quién le respondo?", en: "Who should I reply to?" }, lead: { es: "Solo uso estos datos para enviarte la propuesta. Tu brief queda en mi panel privado; nadie más lo ve.", en: "I only use this to send you the proposal. Your brief stays in my private panel; nobody else sees it." } },
 }
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
@@ -73,6 +78,7 @@ function missing(step: StepId, s: QuoteState, lang: Lang): string[] {
     case "design":
       if (!s.brand) out.push(T("tu marca", "your brand"))
       if (!s.designLevel) out.push(T("el nivel de diseño", "the design level"))
+      if (CONTENT_KINDS.some((k) => !s.content[k.id])) out.push(T("quién aporta el contenido", "who provides the content"))
       break
     case "tech":
       if (!s.status) out.push(T("el punto de partida", "the starting point"))
@@ -98,6 +104,7 @@ export function QuoteWizard() {
   const lang = language as Lang
   const T = useCallback((es: string, en: string) => (lang === "es" ? es : en), [lang])
   const { theme, setTheme } = useTheme()
+  const site = useSettings()
 
   const [s, setS] = useState<QuoteState>(emptyQuote)
   const [step, setStep] = useState(0)
@@ -119,6 +126,8 @@ export function QuoteWizard() {
   const [isReel, setIsReel] = useState(false)
   const [exIdx, setExIdx] = useState(0)
   const rec = useRef<{ stop: () => void } | null>(null)
+  const attempt = useRef<{ key: string; id: string } | null>(null)
+  const trap = useRef<HTMLInputElement>(null)
   const reel = useRef<HTMLDivElement>(null)
   const [assist, setAssist] = useState<Record<string, boolean> | null>(null)
   const [sendState, setSendState] = useState<"idle" | "sending" | "sent" | "error">("idle")
@@ -227,17 +236,41 @@ export function QuoteWizard() {
 
   const brief = useMemo(() => briefText(s, est, lang, ref), [s, est, lang, ref])
 
+  /** Saves the complete quote in Daniel's private panel. Returns its id, or null when it couldn't. */
+  const store = async (): Promise<string | null> => {
+    // same answers = same id, so a retry after a dropped connection never duplicates
+    const key = JSON.stringify([ref, s])
+    if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() }
+    const { id: qid } = attempt.current
+    try {
+      const r = await fetch("/api/cotizaciones", {
+        method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({ id: qid, ref, lang, state: s, web: trap.current?.value ?? "" }),
+      })
+      if (r.ok) return qid
+      console.warn("quote not stored:", r.status)
+    } catch (e) { console.warn("quote not stored:", (e as Error).message) }
+    return null
+  }
+
   const send = async () => {
     setSendState("sending")
+    // Everything Daniel reads is in Spanish, whatever language the visitor used
+    const a = analyzeBrief(s, est)
+    const qid = await store()
+    const url = `${window.location.origin}/admin/cotizaciones/${qid}`
+    // Stored: a short notice with the link. Not stored: the full analysis travels in the email, so nothing is lost.
+    const html = qid ? noticeHtml(s, est, a, ref, url) : briefHtml(s, est, a, ref)
+    const plain = qid ? `Nueva cotización ${ref} de ${s.contact.name}. Ver completa: ${url}` : briefText(s, est, "es", ref).slice(0, Math.max(2000, 46000 - html.length))
     try {
       const r = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
         name: s.contact.name,
         email: s.contact.email,
-        subject: `${T("Cotización", "Quote")} ${ref} · ${productName(s.type, lang)}`,
+        subject: `Cotización ${ref} · ${productName(s.type, "es")}`,
         message: "",
-        message_plain: brief,
-        kind: T("Nueva cotización", "New quote request"),
-        content_html: briefHtml(s, est, lang, ref),
+        message_plain: plain,
+        kind: `Nueva cotización · claridad ${a.readiness.score}/100${lang === "en" ? " · cliente en inglés" : ""}`,
+        content_html: html,
         date: new Date().toLocaleDateString(),
         time: new Date().toLocaleTimeString(),
       }, EMAILJS_PUBLIC_KEY)
@@ -247,7 +280,9 @@ export function QuoteWizard() {
       // EmailJS rejects with { status, text }; keep the real reason visible instead of "{}"
       const err = e as { status?: number; text?: string; message?: string }
       const why = [err.status, err.text || err.message].filter(Boolean).join(" · ") || "network"
-      console.warn("quote send failed:", why)
+      console.warn("quote email failed:", why)
+      // Already in the panel: for the client it did arrive
+      if (qid) { setSendState("sent"); return }
       setSendErr(why)
       setSendState("error")
     }
@@ -396,14 +431,14 @@ export function QuoteWizard() {
           <button className="hd-btn" onClick={() => setLanguage(lang === "es" ? "en" : "es")} aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}>
             <span className={lang === "es" ? "on" : "off"}>ES</span>/<span className={lang === "en" ? "on" : "off"}>EN</span>
           </button>
-          <button className="hd-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={T("Cambiar tema", "Toggle theme")}>
+          <button className="hd-btn" onClick={(e) => revealTheme(theme === "dark" ? "light" : "dark", setTheme, e)} aria-label={T("Cambiar tema", "Toggle theme")}>
             {mounted && theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
           </button>
         </div>
         <div className="qz-prog" aria-hidden><i style={{ transform: `scaleX(${step / (ORDER.length - 1)})` }} /></div>
       </header>
 
-      <div className={`qz-body ${id === "brief" ? "is-brief" : ""}`}>
+      <div className={`qz-body ${id === "brief" ? "is-brief" : ""} ${stepNo && t ? "has-side" : ""}`}>
         {/* ── side rail ── */}
         {(
           <aside className={`qz-rail ${est ? "" : "no-est"}`} aria-label={T("Progreso", "Progress")}>
@@ -440,7 +475,17 @@ export function QuoteWizard() {
 
         <main className="qz-main" ref={main}>
           {/* ════ 00 · YOUR IDEA — same anatomy as every step ════ */}
-          {id === "intro" && (
+          {id === "intro" && !site.quoteOpen && (
+            <div className="qz-closed">
+              <h1 className="disp qz-h1 sm" ref={heading} tabIndex={-1}>{T("Cotizador en pausa", "Briefs on hold")}</h1>
+              <p className="qz-lead">{site.quoteClosedText[lang] || QUOTE_CLOSED[lang]}</p>
+              <div className="qz-send-alt">
+                <a className="btn btn-acc" href={`mailto:${site.email}`}>{T("Escribirme", "Write to me")} <ArrowUpRight size={18} className="arr" /></a>
+                <a className="btn" href={lang === "en" ? "/?lang=en" : "/"}>{T("Volver al portafolio", "Back to portfolio")}</a>
+              </div>
+            </div>
+          )}
+          {id === "intro" && site.quoteOpen && (
             <div className="qz-intro">
               <div className="qz-head">
                 <span className="lbl">00 — {T("Tu idea", "Your idea")}</span>
@@ -478,7 +523,7 @@ export function QuoteWizard() {
                       </button>
                     )}
                     <div className="qz-talk-meter" aria-hidden><i style={{ transform: `scaleX(${Math.min(1, talk.trim().length / 160)})` }} /></div>
-                    <span className="qz-count mono">{talk.trim().length < 40 ? T("Cuéntame un poco más", "Tell me a bit more") : talk.trim().length < 120 ? T("¡Vas bien!", "Good start!") : T("Excelente detalle", "Great detail")}</span>
+                    <span className="qz-count mono">{EXAMPLES.some((x) => x.es === talk.trim() || x.en === talk.trim()) ? T("Es un ejemplo: cámbialo por tu idea", "That's an example: make it yours") : talk.trim().length < 40 ? T("Cuéntame un poco más", "Tell me a bit more") : talk.trim().length < 120 ? T("¡Vas bien!", "Good start!") : T("Excelente detalle", "Great detail")}</span>
                   </div>
                 </div>
               </Question>
@@ -487,7 +532,7 @@ export function QuoteWizard() {
                 <Question n="Q2" title={T("¿Sin inspiración? Toca un ejemplo", "No inspiration? Tap an example")}>
                   <div className="qz-ideas">
                     {EXAMPLES.map((e, i) => (
-                      <button key={i} type="button" className="qz-idea" onClick={() => { setTalk(e[lang]); setGot(null) }}>
+                      <button key={i} type="button" className="qz-idea" onClick={() => { setTalk(e[lang]); setGot(null); requestAnimationFrame(() => { const el = document.getElementById("talk") as HTMLTextAreaElement | null; el?.focus(); el?.select() }) }}>
                         <span className="qz-idea-g"><ProductGlyph type={(["website", "ecommerce", "mobile", "landing"] as const)[i]} /></span>
                         <span className="qz-idea-t">{e[lang]}</span>
                       </button>
@@ -677,8 +722,25 @@ export function QuoteWizard() {
             <>
               <Question n="Q1" title={T("¿Qué debe lograr? (hasta 3)", "What should it achieve? (up to 3)")} why={T("Si eliges más de 3, conservo las últimas.", "If you pick more than 3, I keep the latest.")}>
                 <Multi name="goals" options={GOALS} value={s.goals} onChange={(v) => set("goals", v)} lang={lang} max={3} suggest={sug.filter((k) => k.startsWith("goal:")).map((k) => k.slice(5))} icons={GOAL_ICON} />
+                {s.goals.some((g) => FOLLOWUPS[g]) && (
+                  <div className="qz-follow" aria-live="polite">
+                    <p className="qz-follow-h mono">{T("Un detalle más por cada objetivo", "One more detail per goal")}</p>
+                    {s.goals.flatMap((g) => (FOLLOWUPS[g] ?? []).map((q) => (
+                      <div key={`${g}:${q.id}`} className="qz-follow-q">
+                        <span className="qz-follow-g"><i>{GOAL_ICON[g]}</i>{findOpt(GOALS, g)?.label[lang]}</span>
+                        <b className="qz-follow-t">{q.title[lang]}</b>
+                        <Choice name={q.title[lang]} options={q.options} value={s.followups[`${g}:${q.id}`]} lang={lang} cols={q.options.length > 3 ? 4 : 3}
+                          onChange={(v) => setS((p) => ({ ...p, followups: { ...p.followups, [`${g}:${q.id}`]: v } }))} />
+                      </div>
+                    )))}
+                  </div>
+                )}
               </Question>
-              <Question n="Q2" title={T("¿En qué sector estás?", "What industry are you in?")} why={T("Opcional. Me ayuda a traer referencias del sector.", "Optional. It helps me bring industry references.")}>
+              <Question n="Q2" title={T("¿Para quién es?", "Who is it for?")} why={T("Tu cliente ideal en una frase: edad, qué busca, qué le preocupa. Define el tono y los mensajes.", "Your ideal customer in one sentence: who they are, what they want, what worries them. It sets tone and messaging.")}>
+                <TextField id="audience" area label={T("Mi público", "My audience")} value={s.audience} onChange={(v) => set("audience", v)}
+                  placeholder={T("Ej: Mujeres de 25 a 40 años que quieren aprender cerámica como hobby, sin experiencia previa.", "E.g. Women aged 25–40 who want to learn ceramics as a hobby, with no prior experience.")} />
+              </Question>
+              <Question n="Q3" title={T("¿En qué sector estás?", "What industry are you in?")} why={T("Opcional. Me ayuda a traer referencias del sector.", "Optional. It helps me bring industry references.")}>
                 <div className="qz-chips">
                   {INDUSTRIES.map((i) => (
                     <button key={i.es} type="button" className={`qz-chip ${s.industry === i.es || s.industry === i.en ? "on" : ""}`} aria-pressed={s.industry === i.es || s.industry === i.en} onClick={() => set("industry", s.industry === i.es || s.industry === i.en ? "" : i[lang])}><span className="qz-chip-i">{INDUSTRY_ICON[INDUSTRIES.indexOf(i)]}</span>{i[lang]}{(s.industry === i.es || s.industry === i.en) && sugHas("industry") && <Spark lang={lang} />}</button>
@@ -686,7 +748,9 @@ export function QuoteWizard() {
                 </div>
                 <TextField id="industry" label={T("Otro sector", "Other industry")} value={INDUSTRIES.some((i) => i.es === s.industry || i.en === s.industry) ? "" : s.industry} onChange={(v) => set("industry", v)} />
               </Question>
-              <Question n="Q3" title={T("Descríbelo en una frase", "Describe it in one sentence")} why={T("Opcional, como se lo contarías a un amigo.", "Optional, the way you'd tell a friend.")}>
+              <Question n="Q4" title={T("Descríbelo en una frase", "Describe it in one sentence")} why={EXAMPLES.some((x) => x.es === s.pitch.trim() || x.en === s.pitch.trim())
+                ? T("Este texto es uno de los ejemplos: cámbialo por tu idea real para que la propuesta sea tuya.", "This text is one of the examples: change it to your real idea so the proposal fits you.")
+                : T("Opcional, como se lo contarías a un amigo.", "Optional, the way you'd tell a friend.")}>
                 <TextField id="pitch" area label={T("Tu proyecto", "Your project")} value={s.pitch} onChange={(v) => set("pitch", v)}
                   placeholder={T("Ej: Una web para que mis pacientes agenden citas y paguen en línea.", "E.g. A site where my patients book appointments and pay online.")} />
               </Question>
@@ -797,6 +861,14 @@ export function QuoteWizard() {
             <>
               <Question n="Q1" title={T("¿Cuál es el punto de partida?", "What's the starting point?")}>
                 <Choice name="status" options={STATUS} value={s.status} onChange={(v) => set("status", v)} lang={lang} cols={3} suggest={sugHas("status") ? s.status : null} viz={optViz("status")} />
+                {(s.status === "redesign" || s.status === "migrate") && (
+                  <div className="qz-follow qz-follow-tight">
+                    <TextField id="current-url" type="url" label={T("Dirección del sitio actual", "Current site address")} value={s.currentUrl} onChange={(v) => set("currentUrl", v)}
+                      placeholder={T("Ej: www.tumarca.com", "E.g. www.yourbrand.com")} />
+                    <TextField id="current-pain" area label={T("¿Qué no te gusta o no funciona hoy?", "What don't you like or doesn't work today?")} value={s.currentPain} onChange={(v) => set("currentPain", v)}
+                      placeholder={T("Ej: se ve antiguo, no llegan contactos, es lento en el celular…", "E.g. it looks dated, no leads come in, it's slow on phones…")} />
+                  </div>
+                )}
               </Question>
               <Question n="Q2" title={T("¿Tienes dominio?", "Do you have a domain?")} why={T("El dominio es tu dirección: tumarca.com.", "The domain is your address: yourbrand.com.")}
                 aside={<ExplainBtn id="domain" lang={lang} onOpen={openEx} />}>
@@ -915,6 +987,8 @@ export function QuoteWizard() {
                 <SumBlock title={T("Proyecto", "Project")} onEdit={() => { setEditing(true); go(1) }} lang={lang} rows={[
                   [T("Tipo", "Type"), productName(t, lang)],
                   [T("Objetivos", "Goals"), s.goals.map((g) => findOpt(GOALS, g)?.label[lang]).join(", ")],
+                  ...s.goals.flatMap((g) => (FOLLOWUPS[g] ?? []).filter((q) => s.followups[`${g}:${q.id}`]).map((q) => [q.title[lang].replace(/^¿|\?$/g, ""), findOpt(q.options, s.followups[`${g}:${q.id}`])?.label[lang] ?? "—"] as [string, string])),
+                  [T("Público", "Audience"), s.audience.trim() || "—"],
                   [T("Sector", "Industry"), s.industry || "—"],
                 ]} />
                 <SumBlock title={T("Tamaño", "Size")} onEdit={() => { setEditing(true); go(3) }} lang={lang} rows={[
@@ -931,6 +1005,7 @@ export function QuoteWizard() {
                 ]} />
                 <SumBlock title={T("Técnico", "Technical")} onEdit={() => { setEditing(true); go(6) }} lang={lang} rows={[
                   [T("Partida", "Starting point"), findOpt(STATUS, s.status)?.label[lang] ?? "—"],
+                  ...(s.currentUrl.trim() ? [[T("Sitio actual", "Current site"), s.currentUrl.trim()] as [string, string]] : []),
                   [T("Dominio", "Domain"), findOpt(DOMAIN, s.domain)?.label[lang] ?? "—"],
                   ["Hosting", findOpt(HOSTING, s.hosting)?.label[lang] ?? "—"],
                   [T("Mantenimiento", "Maintenance"), findOpt(MAINTENANCE, s.maintenance)?.label[lang] ?? "—"],
@@ -960,15 +1035,18 @@ export function QuoteWizard() {
                 )}
               </div>
 
+              <ClientPlan s={s} lang={lang} />
+
               <div className="qz-send qz-anim">
+                <input ref={trap} type="text" name="web" className="sr-only" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 {sendState === "sent" ? (
                   <div className="qz-done" role="status">
                     <span className="qz-done-i"><Check size={22} /></span>
                     <div>
                       <b className="disp">{T("¡Brief enviado!", "Brief sent!")}</b>
                       <p>{T(
-                        `Te escribo a ${s.contact.email} en menos de 48 horas hábiles con preguntas puntuales y una propuesta. Tu referencia es ${ref}.`,
-                        `I'll write to ${s.contact.email} within 48 business hours with specific questions and a proposal. Your reference is ${ref}.`,
+                        `Te escribo a ${s.contact.email} en menos de ${site.replyHours} horas hábiles con preguntas puntuales y una propuesta. Tu referencia es ${ref}.`,
+                        `I'll write to ${s.contact.email} within ${site.replyHours} business hours with specific questions and a proposal. Your reference is ${ref}.`,
                       )}</p>
                     </div>
                   </div>
@@ -987,7 +1065,7 @@ export function QuoteWizard() {
                     <p className="qz-err">{T("No se pudo enviar automáticamente", "It couldn't be sent automatically")} <small className="mono">({sendErr})</small></p>
                     <p className="qz-why">{T("Tu brief está a salvo. Envíalo con un toque por correo (se abre ya escrito) o reintenta.", "Your brief is safe. Send it with one tap by email (it opens pre-written) or retry.")}</p>
                     <div className="qz-send-alt">
-                      <a className="btn btn-acc" href={`mailto:danieles1217@gmail.com?subject=${encodeURIComponent(`${T("Cotización", "Quote")} ${ref} · ${productName(s.type, lang)}`)}&body=${encodeURIComponent(brief.length > 1800 ? `${brief.slice(0, 1800)}\n\n[…] ${T("(brief completo adjunto en la descarga)", "(full brief in the download)")}` : brief)}`}>
+                      <a className="btn btn-acc" href={`mailto:${site.email}?subject=${encodeURIComponent(`${T("Cotización", "Quote")} ${ref} · ${productName(s.type, lang)}`)}&body=${encodeURIComponent(brief.length > 1800 ? `${brief.slice(0, 1800)}\n\n[…] ${T("(brief completo adjunto en la descarga)", "(full brief in the download)")}` : brief)}`}>
                         {T("Enviar por correo", "Send by email")} <ArrowUpRight size={16} className="arr" />
                       </a>
                       <button type="button" className="btn" onClick={send}><RotateCcw size={15} /> {T("Reintentar", "Retry")}</button>
@@ -998,6 +1076,8 @@ export function QuoteWizard() {
               </div>
             </div>
           )}
+
+          {stepNo && <Coach step={id} s={s} est={est} lang={lang} onApply={(fn) => setS(fn)} />}
 
           {/* ── nav ── */}
           {stepNo && (
@@ -1022,7 +1102,15 @@ export function QuoteWizard() {
             </nav>
           )}
         </main>
+
+        {stepNo && t && (
+          <aside className="qz-side" aria-label={T("Tu plano en vivo", "Your live blueprint")}>
+            <span className="lbl">{T("Tu proyecto, en vivo", "Your project, live")}</span>
+            <Blueprint s={s} lang={lang} />
+          </aside>
+        )}
       </div>
+      {stepNo && t && <BlueprintDrawer s={s} lang={lang} />}
 
       <ExplainerModal
         id={explainer?.id ?? null}

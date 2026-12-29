@@ -44,8 +44,8 @@ export default function CustomCursor() {
 
   return (
     <>
-      <div ref={dot} className="cur-dot hidden md:block" aria-hidden="true" />
-      <div ref={ring} className="cur-ring hidden md:flex" aria-hidden="true"><span ref={label} /></div>
+      <div ref={dot} className="cur-dot" aria-hidden="true" />
+      <div ref={ring} className="cur-ring" aria-hidden="true"><span ref={label} /></div>
     </>
   )
 }

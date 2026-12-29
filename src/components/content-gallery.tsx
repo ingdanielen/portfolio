@@ -32,7 +32,13 @@ export function ContentGallery() {
   const [lb, setLb] = useState<{ items: Shot[]; i: number } | null>(null)
   const reel = useRef<HTMLVideoElement>(null)
   const reelBox = useRef<HTMLDivElement>(null)
+  const pinRef = useRef<HTMLDivElement>(null)
+  const ambient = useRef<HTMLVideoElement>(null)
+  // Video is heavy and sits far down the page: fetch it when the section gets close, decode it only while visible
+  const [near, setNear] = useState(false)
+  const [onScreen, setOnScreen] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [lifted, setLifted] = useState(false)
   const [muted, setMuted] = useState(false)
   const rc = REEL_COPY[language]
   const [vert, setVert] = useState(false)
@@ -48,6 +54,26 @@ export function ContentGallery() {
   // The muted ambient loop behind the opening frame: a 720p cut on phones (half the decode work, same look at that size)
   const AMBIENT = vert ? `/video/reel-${language}-v-720.mp4` : REEL
   useEffect(() => { setPlaying(false) }, [REEL])
+
+  useEffect(() => {
+    const nearIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); nearIO.disconnect() } }, { rootMargin: "150% 0px" })
+    const pinIO = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
+    // The player stops when it leaves the screen, so its sound never follows the visitor around
+    const boxIO = new IntersectionObserver(([e]) => {
+      const v = reel.current
+      if (!e.isIntersecting && v && !v.paused && !document.fullscreenElement) v.pause()
+    })
+    nearIO.observe(root.current!); pinIO.observe(pinRef.current!); boxIO.observe(reelBox.current!)
+    return () => { nearIO.disconnect(); pinIO.disconnect(); boxIO.disconnect() }
+  }, [])
+
+  useEffect(() => {
+    const v = ambient.current
+    if (!v || !near) return
+    // Behind the closed curtain nobody sees it: it starts right before the curtain lifts
+    if (onScreen && lifted && !prefersReduced()) v.play().catch(() => {})
+    else v.pause()
+  }, [near, onScreen, lifted, AMBIENT])
 
   const playReel = useCallback(() => {
     const v = reel.current
@@ -93,8 +119,12 @@ export function ContentGallery() {
     apply()
     const tl = gsap.timeline({
       scrollTrigger: {
-        trigger: q(".rl-pin")[0], pin: true, start: "top top", end: "+=170%", scrub: scrubAmt(), anticipatePin: 1,
-        onUpdate: (s) => { if (tcRef.current) tcRef.current.textContent = tc(s.progress) },
+        trigger: q(".rl-pin")[0], pin: true, start: "top top", end: "+=205%", scrub: scrubAmt(), anticipatePin: 1,
+        onUpdate: (s) => {
+          if (tcRef.current) tcRef.current.textContent = tc(s.progress)
+          setLifted(s.progress > 0.4)
+        },
+        onLeave: () => setLifted(true),
         onRefresh: apply,
       },
     })
@@ -103,7 +133,8 @@ export function ContentGallery() {
       .fromTo(q(".rl-title h2"), { scale: 0.7, opacity: 0.3 }, { scale: 1, opacity: 1, duration: 0.6 }, 0.1)
       .fromTo(q(".rl-title p"), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 }, 0.6)
       .fromTo(q(".rl-ui"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.55)
-      .to(q(".rl-title, .rl-shade"), { opacity: 0, duration: 0.25, ease: "power2.in" }, 1.0)
+      .to(q(".rl-title"), { yPercent: -45, opacity: 0, duration: 0.24, ease: "power2.in" }, 1.0)
+      .to(q(".rl-curtain i"), { scaleY: 0, duration: 0.36, ease: "power3.inOut", stagger: 0.055 }, 1.1)
     tl.to({}, { duration: 0.45 })
 
     // Social photos drift
@@ -130,11 +161,12 @@ export function ContentGallery() {
   return (
     <section id="content" className="cg" ref={root}>
       {/* Reel */}
-      <div className="rl-pin">
+      <div className="rl-pin" ref={pinRef}>
         <div className="rl-frame">
           <div className="rl-inner">
-            <video key={AMBIENT} src={AMBIENT} poster={REEL_POSTER} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" />
-            <div className="rl-shade" />
+            <video key={AMBIENT} ref={ambient} src={near ? AMBIENT : undefined} poster={near ? REEL_POSTER : undefined} muted loop playsInline preload="metadata" aria-hidden="true" />
+            {/* Stage curtain: holds the title, then lifts column by column to reveal the reel */}
+            <div className="rl-curtain" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</div>
           </div>
         </div>
         <div className="rl-ui" aria-hidden="true">
@@ -156,7 +188,7 @@ export function ContentGallery() {
           <span className="mono" style={{ color: "var(--fg-2)" }}>{rc.meta}</span>
         </div>
         <div ref={reelBox} className={`reel ${playing ? "is-playing" : ""} ${vert ? "is-vert" : ""}`} data-rv="clip">
-          <video key={REEL} ref={reel} src={REEL} poster={REEL_POSTER} playsInline preload="none" controls={playing} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+          <video key={REEL} ref={reel} src={near ? REEL : undefined} poster={near ? REEL_POSTER : undefined} playsInline preload="none" controls={playing} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           {!playing && (
             <button className="reel-play" onClick={playReel} data-cursor={language === "es" ? "VER" : "PLAY"}>
               <span className="ic"><Play size={26} fill="currentColor" /></span>

@@ -58,9 +58,17 @@ export function About() {
 
     // Journey lines draw with scroll
     q(".jr-list").forEach((list) => {
+      const el = list as HTMLElement
+      const items = Array.from(el.querySelectorAll<HTMLElement>(".jr-item"))
+      let at: number[] = []
+      const paint = (p: number) => {
+        el.style.setProperty("--p", p.toFixed(3))
+        items.forEach((it, i) => it.classList.toggle("on", p > 0 && p >= at[i])) // the line reaches the dot: it lights up
+      }
       ScrollTrigger.create({
         trigger: list, start: "top 75%", end: "bottom 60%", scrub: true,
-        onUpdate: (s) => (list as HTMLElement).style.setProperty("--p", s.progress.toFixed(3)),
+        onRefresh: (s) => { at = items.map((it) => (it.offsetTop + 8) / el.offsetHeight); paint(s.progress) },
+        onUpdate: (s) => paint(s.progress),
       })
     })
   }, { scope: root })
@@ -137,8 +145,8 @@ export function About() {
             <div className="jr-list">
               <div className="jr-line"><i /></div>
               {byYear(c.experience).map((e) => (
-                <div className="jr-item" key={e.year + e.company} data-rv="up">
-                  <span className="y mono">{e.year}</span>
+                <div className={`jr-item ${/actual|present/i.test(e.year) ? "now" : ""}`} key={e.year + e.company} data-rv="up">
+                  <span className="y mono">{e.year.replace(/\s*[-–—]\s*/, " – ")}</span>
                   <h5 className="disp">{e.title}</h5>
                   <span className="co">@ {e.company}</span>
                   <p>{e.description}</p>
@@ -152,7 +160,7 @@ export function About() {
               <div className="jr-line"><i /></div>
               {byYear(c.education).map((e) => (
                 <div className="jr-item" key={e.year + e.institution} data-rv="up">
-                  <span className="y mono">{e.year}</span>
+                  <span className="y mono">{e.year.replace(/\s*[-–—]\s*/, " – ")}</span>
                   <h5 className="disp">{e.title}</h5>
                   <span className="co">@ {e.institution}</span>
                 </div>

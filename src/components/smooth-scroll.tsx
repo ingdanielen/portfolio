@@ -99,48 +99,42 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let rt: ReturnType<typeof setTimeout>
-    const refresh = () => ScrollTrigger.refresh()
+    let last = 0
+    const height = () => document.documentElement.scrollHeight
+    const refresh = () => { ScrollTrigger.refresh(); last = height() }
+    // A lazy image usually lands in a box that already has its size: re-measure only if the page actually moved
     const onLoad = (e: Event) => {
       if ((e.target as HTMLElement).tagName !== "IMG") return
       clearTimeout(rt)
-      rt = setTimeout(refresh, 250)
+      rt = setTimeout(() => { if (Math.abs(height() - last) > 2) refresh() }, 250)
     }
     document.addEventListener("load", onLoad, true)
     window.addEventListener("load", refresh)
     document.fonts?.ready.then(refresh)
     return () => {
+      clearTimeout(rt)
       document.removeEventListener("load", onLoad, true)
       window.removeEventListener("load", refresh)
     }
   }, [])
 
-  // Progressive preload: lazy images become eager in order of proximity,
-  // so pinned/off-screen media is ready before the scroll reaches it.
+  // Warm lazy images two screens before their section arrives (instead of downloading the whole page up front),
+  // so pinned media is decoded before the scroll reaches it.
   useEffect(() => {
-    let cancelled = false
-    const start = () => {
-      const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("main img[loading='lazy'], footer img[loading='lazy']"))
-      imgs.sort((a, b) => Math.abs(a.getBoundingClientRect().top) - Math.abs(b.getBoundingClientRect().top) || 0)
-      let i = 0, active = 0
-      const max = window.matchMedia("(hover: hover)").matches ? 5 : 3
-      const next = () => {
-        if (cancelled) return
-        while (active < max && i < imgs.length) {
-          const im = imgs[i++]
-          im.loading = "eager"
-          if (im.complete && im.naturalWidth) continue
-          active++
-          let fin = false
-          const done = () => { if (fin) return; fin = true; active--; im.decode?.().catch(() => {}); setTimeout(next, 30) }
-          im.addEventListener("load", done, { once: true })
-          im.addEventListener("error", done, { once: true })
-          setTimeout(done, 8000)
-        }
-      }
-      next()
-    }
-    const t = setTimeout(start, 1500)
-    return () => { cancelled = true; clearTimeout(t) }
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return
+      io.unobserve(e.target)
+      e.target.querySelectorAll<HTMLImageElement>("img[loading='lazy']").forEach((im) => { im.loading = "eager"; im.decode?.().catch(() => {}) })
+    }), { rootMargin: "200% 0px" })
+    const t = setTimeout(() => document.querySelectorAll("main > *:not(#projects), .pj-stack > *, .pj-personal, footer").forEach((el) => io.observe(el)), 1200)
+    return () => { clearTimeout(t); io.disconnect() }
+  }, [])
+
+  // Looping CSS animations rest while their section is off screen
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.toggleAttribute("data-off", !e.isIntersecting)), { rootMargin: "10% 0px" })
+    document.querySelectorAll("main > *, footer").forEach((el) => io.observe(el))
+    return () => io.disconnect()
   }, [])
 
   return <>{children}</>

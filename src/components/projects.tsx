@@ -3,6 +3,7 @@
 import { Fragment, useRef, useState } from "react"
 import { ArrowUpRight, Github, Server } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
+import { useSettings } from "@/components/settings-provider"
 import { projectsContent } from "@/constants"
 import { gsap, useGSAP, ScrollTrigger, prefersReduced, isTouch, opt, optSet } from "@/lib/motion"
 
@@ -48,8 +49,10 @@ function paint(card: HTMLElement, base: string, ms: Moment[], idx: number, local
 export function Projects() {
   const { language } = useLanguage()
   const c = projectsContent[language]
-  const pro = c.projects.professional as Project[]
-  const per = c.projects.personal as Project[]
+  const { hiddenProjects } = useSettings()
+  const shown = (p: Project) => !hiddenProjects.includes(p.image)
+  const pro = (c.projects.professional as Project[]).filter(shown)
+  const per = (c.projects.personal as Project[]).filter(shown)
   const root = useRef<HTMLElement>(null)
   const float = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState(-1)
@@ -161,7 +164,7 @@ export function Projects() {
         })}
       </div>
 
-      <div className="pj-personal">
+      {per.length > 0 && <div className="pj-personal">
         <div className="sec-head" style={{ marginBottom: 0 }}>
           <h3 className="disp" style={{ fontSize: "clamp(48px, 7vw, 120px)" }} data-rv="lines">
             <span className="lm"><span>{c.personalTitle.split(" ")[0]}</span></span>
@@ -186,7 +189,7 @@ export function Projects() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="pj-float" ref={float} aria-hidden="true">
         {per.map((p, i) => <img key={p.image} src={opt(p.image, "sm")} alt="" className={hover === i ? "on" : ""} />)}

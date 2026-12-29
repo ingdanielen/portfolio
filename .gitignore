@@ -25,3 +25,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# admin panel: local data and the private activation link
+/.data/
+*.local.txt
+
+# Claude Code
+/.claude/

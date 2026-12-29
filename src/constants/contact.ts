@@ -18,9 +18,6 @@ export const contactContent = {
     },
     info: {
       title: "Información de contacto",
-      email: "danieles1217@gmail.com",
-      location: "Barranquilla, Colombia",
-      phone: "+57 300 123 4567",
       social: "Redes sociales",
     },
   },
@@ -42,9 +39,6 @@ export const contactContent = {
     },
     info: {
       title: "Contact information",
-      email: "danieles1217@gmail.com",
-      location: "Barranquilla, Colombia",
-      phone: "+57 300 123 4567",
       social: "Social media",
     },
   },

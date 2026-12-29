@@ -4,7 +4,9 @@ import { useRef, useState } from "react"
 import emailjs from "@emailjs/browser"
 import { ArrowUpRight, Copy, Check, Github, Instagram, Linkedin } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
+import { useSettings } from "@/components/settings-provider"
 import { contactContent } from "@/constants"
+import { availabilityLabel, waNumber } from "@/lib/settings"
 import { contactHtml } from "@/lib/quote/email"
 import { gsap, useGSAP, prefersReduced } from "@/lib/motion"
 import { VelocityTrack } from "@/components/marquee"
@@ -14,18 +16,18 @@ const EMAILJS_SERVICE_ID = 'service_d3cyncg'
 const EMAILJS_TEMPLATE_ID = 'template_sgww83i'
 const EMAILJS_PUBLIC_KEY = 'NDMLroegWmMJC49G-'
 
-const SOCIAL = [
-  { name: "LinkedIn", url: "https://www.linkedin.com/in/daniel-escorcia-b68182269/", Icon: Linkedin },
-  { name: "GitHub", url: "https://github.com/ingdanielen", Icon: Github },
-  { name: "Instagram", url: "https://www.instagram.com/daniel.ricardopr/", Icon: Instagram },
-]
-
 type Field = "name" | "email" | "subject" | "message"
 
 export function Contact() {
   const { language } = useLanguage()
   const currentContent = contactContent[language as keyof typeof contactContent]
+  const site = useSettings()
   const root = useRef<HTMLElement>(null)
+  const social = [
+    { name: "LinkedIn", url: site.linkedin, Icon: Linkedin },
+    { name: "GitHub", url: site.github, Icon: Github },
+    { name: "Instagram", url: site.instagram, Icon: Instagram },
+  ].filter((x) => x.url)
 
   const [formState, setFormState] = useState({ name: "", email: "", subject: "", message: "" })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -92,11 +94,11 @@ export function Contact() {
 
   const copyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(currentContent.info.email)
+      await navigator.clipboard.writeText(site.email)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.location.href = `mailto:${currentContent.info.email}`
+      window.location.href = `mailto:${site.email}`
     }
   }
 
@@ -123,7 +125,8 @@ export function Contact() {
 
       <div className="ct-grid">
         <div className="ct-info">
-          <p data-rv="up">{currentContent.description}</p>
+          {/* the written copy says "I'm available": when the panel says otherwise, that wins */}
+          <p data-rv="up">{site.availability === "closed" ? (language === "es" ? `¿Tienes un proyecto en mente? ${availabilityLabel(site, "es")}. Escríbeme y te aviso cuando abra cupos.` : `Have a project in mind? ${availabilityLabel(site, "en")}. Write to me and I'll let you know when I open spots.`) : currentContent.description}</p>
           <a className="ct-brief" href={`/cotizar${language === "en" ? "?lang=en" : ""}`} data-rv="up">
             <span>{language === "es" ? "¿Prefieres un brief guiado? Cotiza en 5 minutos" : "Prefer a guided brief? Get a quote in 5 minutes"}</span>
             <ArrowUpRight size={16} />
@@ -132,20 +135,30 @@ export function Contact() {
             <div className="ct-li">
               <span className="k mono">Email</span>
               <button className="v" onClick={copyEmail} data-cursor={copied ? "OK" : language === "es" ? "COPIAR" : "COPY"}>
-                {currentContent.info.email} {copied ? <Check size={16} style={{ display: "inline", color: "#22B35E" }} /> : <Copy size={14} style={{ display: "inline", opacity: 0.5 }} />}
+                {site.email} {copied ? <Check size={16} style={{ display: "inline", color: "#22B35E" }} /> : <Copy size={14} style={{ display: "inline", opacity: 0.5 }} />}
               </button>
             </div>
-            <div className="ct-li">
-              <span className="k mono">{language === "es" ? "Ubicación" : "Location"}</span>
-              <span className="v">{currentContent.info.location}</span>
-            </div>
-            <div className="ct-li">
-              <span className="k mono">{language === "es" ? "Teléfono" : "Phone"}</span>
-              <a className="v" href={`tel:${currentContent.info.phone.replace(/\s/g, "")}`}>{currentContent.info.phone}</a>
-            </div>
+            {site.location && (
+              <div className="ct-li">
+                <span className="k mono">{language === "es" ? "Ubicación" : "Location"}</span>
+                <span className="v">{site.location}</span>
+              </div>
+            )}
+            {site.whatsapp && (
+              <div className="ct-li">
+                <span className="k mono">WhatsApp</span>
+                <a className="v" href={`https://wa.me/${waNumber(site.whatsapp)}`} target="_blank" rel="noopener noreferrer">{site.whatsapp}</a>
+              </div>
+            )}
+            {site.phone && (
+              <div className="ct-li">
+                <span className="k mono">{language === "es" ? "Teléfono" : "Phone"}</span>
+                <a className="v" href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}>{site.phone}</a>
+              </div>
+            )}
           </div>
           <div className="ct-soc" data-rv="up">
-            {SOCIAL.map(({ name, url, Icon }) => (
+            {social.map(({ name, url, Icon }) => (
               <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={name}><Icon size={20} /></a>
             ))}
           </div>

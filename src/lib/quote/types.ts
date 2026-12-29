@@ -40,6 +40,10 @@ export interface QuoteContact {
 export interface QuoteState {
   type: ProductType | null
   goals: string[]
+  /** "goal:question" -> option id, follow-ups shown under each chosen goal */
+  followups: Record<string, string>
+  /** who it is for, in the client's words */
+  audience: string
   industry: string
   pitch: string
   /** scope question id -> option id */
@@ -52,6 +56,10 @@ export interface QuoteState {
   content: Record<string, string>
   references: string
   status: string | null
+  /** existing site when renewing / migrating */
+  currentUrl: string
+  /** what doesn't work about the current one */
+  currentPain: string
   domain: string | null
   hosting: string | null
   maintenance: string | null
@@ -66,6 +74,8 @@ export interface QuoteState {
 export const emptyQuote = (): QuoteState => ({
   type: null,
   goals: [],
+  followups: {},
+  audience: "",
   industry: "",
   pitch: "",
   scope: {},
@@ -76,6 +86,8 @@ export const emptyQuote = (): QuoteState => ({
   content: {},
   references: "",
   status: null,
+  currentUrl: "",
+  currentPain: "",
   domain: null,
   hosting: null,
   maintenance: null,

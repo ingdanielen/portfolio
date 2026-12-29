@@ -114,6 +114,109 @@ export const GOALS: Option[] = [
   { id: "community", label: { es: "Crear una comunidad", en: "Build a community" } },
 ]
 
+/* ─── Follow-ups: one or two quick questions under each chosen goal ─── */
+export interface FollowQ {
+  id: string
+  title: L
+  options: Option[]
+}
+
+const NS: Option = { id: "unsure", unsure: true, label: { es: "No sé todavía", en: "Not sure yet" } }
+
+export const FOLLOWUPS: Record<string, FollowQ[]> = {
+  sell: [{
+    id: "what",
+    title: { es: "¿Qué venderías?", en: "What would you sell?" },
+    options: [
+      { id: "physical", label: { es: "Productos físicos", en: "Physical products" }, hint: { es: "Con envíos", en: "With shipping" } },
+      { id: "digital", label: { es: "Cursos o productos digitales", en: "Courses or digital products" } },
+      { id: "services", label: { es: "Servicios o asesorías", en: "Services or consulting" } },
+      { id: "tickets", label: { es: "Entradas o cupos", en: "Tickets or seats" } },
+    ],
+  }],
+  leads: [{
+    id: "route",
+    title: { es: "Cuando alguien te escriba, ¿a dónde debe llegar?", en: "When someone reaches out, where should it go?" },
+    options: [
+      { id: "email", label: { es: "A mi correo", en: "To my email" } },
+      { id: "whatsapp", label: { es: "A mi WhatsApp", en: "To my WhatsApp" } },
+      { id: "crm", label: { es: "A un CRM o una hoja de cálculo", en: "To a CRM or a spreadsheet" } },
+      NS,
+    ],
+  }],
+  brand: [{
+    id: "show",
+    title: { es: "¿Qué quieres mostrar principalmente?", en: "What do you mainly want to show?" },
+    options: [
+      { id: "portfolio", label: { es: "Proyectos o portafolio", en: "Projects or portfolio" } },
+      { id: "services", label: { es: "Mis servicios", en: "My services" } },
+      { id: "story", label: { es: "Mi historia y equipo", en: "My story and team" } },
+      { id: "products", label: { es: "Mis productos", en: "My products" } },
+    ],
+  }],
+  inform: [{
+    id: "freq",
+    title: { es: "¿Cada cuánto publicarías contenido nuevo?", en: "How often would you publish new content?" },
+    options: [
+      { id: "weekly", label: { es: "Cada semana", en: "Every week" } },
+      { id: "monthly", label: { es: "Cada mes", en: "Every month" } },
+      { id: "rarely", label: { es: "Casi nunca, es fijo", en: "Rarely, it's fixed" } },
+      NS,
+    ],
+  }],
+  automate: [{
+    id: "today",
+    title: { es: "¿Cómo haces hoy ese proceso?", en: "How do you run that process today?" },
+    options: [
+      { id: "sheets", label: { es: "En Excel o Google Sheets", en: "In Excel or Google Sheets" } },
+      { id: "manual", label: { es: "En papel o por WhatsApp", en: "On paper or via WhatsApp" } },
+      { id: "software", label: { es: "Con otro software", en: "With other software" } },
+      NS,
+    ],
+  }],
+  manage: [{
+    id: "who",
+    title: { es: "¿Quiénes tendrían cuenta?", en: "Who would have an account?" },
+    options: [
+      { id: "clients", label: { es: "Mis clientes", en: "My clients" } },
+      { id: "team", label: { es: "Mi equipo", en: "My team" } },
+      { id: "both", label: { es: "Ambos", en: "Both" } },
+      NS,
+    ],
+  }],
+  booking: [
+    {
+      id: "what",
+      title: { es: "¿Qué se reserva?", en: "What gets booked?" },
+      options: [
+        { id: "one", label: { es: "Citas o sesiones 1 a 1", en: "1:1 appointments or sessions" } },
+        { id: "group", label: { es: "Cupos en clases, talleres o eventos", en: "Seats in classes, workshops or events" } },
+        { id: "space", label: { es: "Espacios o mesas", en: "Spaces or tables" } },
+        NS,
+      ],
+    },
+    {
+      id: "pay",
+      title: { es: "¿Se paga al reservar?", en: "Is it paid when booking?" },
+      options: [
+        { id: "yes", label: { es: "Sí, se paga al reservar", en: "Yes, paid when booking" } },
+        { id: "no", label: { es: "No, se paga después", en: "No, paid later" } },
+        NS,
+      ],
+    },
+  ],
+  community: [{
+    id: "kind",
+    title: { es: "¿Cómo imaginas la comunidad?", en: "How do you picture the community?" },
+    options: [
+      { id: "list", label: { es: "Una lista de correo con novedades", en: "An email list with news" } },
+      { id: "group", label: { es: "Un grupo en WhatsApp, Telegram o Discord", en: "A WhatsApp, Telegram or Discord group" } },
+      { id: "members", label: { es: "Un área de miembros en el sitio", en: "A members area on the site" }, hint: { es: "Con cuenta y contenido privado", en: "With accounts and private content" } },
+      NS,
+    ],
+  }],
+}
+
 export const INDUSTRIES: L[] = [
   { es: "Salud", en: "Health" },
   { es: "Educación", en: "Education" },

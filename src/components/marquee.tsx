@@ -42,8 +42,10 @@ export function VelocityTrack({ items, dir = 1, speed = 1, skew = false, filledE
       if (x > 0) x -= w
       el.style.transform = `translate3d(${x}px,0,0)${skew ? ` skewX(${Math.max(-12, Math.min(12, -vel * 0.5))}deg)` : ""}`
     }
-    gsap.ticker.add(tick)
-    return () => { gsap.ticker.remove(tick); ro.disconnect() }
+    // Only tick while the band is (nearly) on screen: four tracks writing transforms forever cost every idle frame
+    const io = new IntersectionObserver(([e]) => { gsap.ticker.remove(tick); if (e.isIntersecting) gsap.ticker.add(tick) }, { rootMargin: "20% 0px" })
+    io.observe(el.parentElement!)
+    return () => { gsap.ticker.remove(tick); io.disconnect(); ro.disconnect() }
   }, [items.length, dir, speed, skew])
 
   return (

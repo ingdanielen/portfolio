@@ -2,6 +2,7 @@
 // Every fact here comes from the site copy or the CV; keep them in sync when either changes.
 import type { Metadata } from "next"
 import { projectsContent } from "@/constants/projects"
+import type { SiteSettings } from "@/lib/settings"
 
 /** The public domain. Set NEXT_PUBLIC_SITE_URL in Vercel (e.g. https://danielescorcia.dev) once the domain is live. */
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://danielescorcia.dev").replace(/\/+$/, "")
@@ -126,7 +127,7 @@ const SERVICES = [
   { name: "Motion y animación web", description: "Microinteracciones, animaciones GSAP y piezas de motion graphics." },
 ]
 
-const FAQ = [
+const faq = (site: SiteSettings) => [
   {
     q: "¿Quién es Daniel Escorcia?",
     a: "Daniel Ricardo Escorcia es Ingeniero de Sistemas titulado de la Universidad de la Costa (2025) y desarrollador web de Barranquilla, Colombia. Trabaja como desarrollador frontend en Litsight desde julio de 2025.",
@@ -141,20 +142,22 @@ const FAQ = [
   },
   {
     q: "¿Está disponible para proyectos freelance?",
-    a: "Sí. Según su portafolio, está disponible para trabajos freelance y oportunidades laborales.",
+    a: site.availability === "closed"
+      ? "Por ahora su agenda está completa. Puedes escribirle para saber cuándo abre cupos."
+      : "Sí. Según su portafolio, está disponible para trabajos freelance y oportunidades laborales.",
   },
   {
     q: "¿Cómo contactar a Daniel Escorcia?",
-    a: `Por correo a ${siteConfig.email}, con el formulario de contacto de su portafolio o por LinkedIn.`,
+    a: `Por correo a ${site.email}, con el formulario de contacto de su portafolio o por LinkedIn.`,
   },
 ]
 
 /** One JSON-LD graph: Person, WebSite, ProfilePage, projects, services and FAQ. */
-export function generateJsonLd() {
+export function generateJsonLd(site: SiteSettings) {
   const personId = `${siteConfig.url}/#person`
   const websiteId = `${siteConfig.url}/#website`
-  const projects = (projectsContent.es.projects.professional as { title: string; description: string; liveUrl?: string; tags: string[] }[])
-    .filter((p) => p.liveUrl && p.liveUrl !== "#")
+  const projects = (projectsContent.es.projects.professional as { title: string; description: string; liveUrl?: string; tags: string[]; image: string }[])
+    .filter((p) => p.liveUrl && p.liveUrl !== "#" && !site.hiddenProjects.includes(p.image))
 
   return {
     "@context": "https://schema.org",
@@ -170,7 +173,7 @@ export function generateJsonLd() {
         description: siteConfig.description,
         url: siteConfig.url,
         image: abs(siteConfig.image),
-        email: `mailto:${siteConfig.email}`,
+        email: `mailto:${site.email}`,
         address: { "@type": "PostalAddress", addressLocality: "Barranquilla", addressRegion: "Atlántico", addressCountry: "CO" },
         nationality: { "@type": "Country", name: "Colombia" },
         alumniOf: [
@@ -200,7 +203,7 @@ export function generateJsonLd() {
           { "@type": "Language", name: "Español", alternateName: "es" },
           { "@type": "Language", name: "English", alternateName: "en" },
         ],
-        sameAs: [siteConfig.links.linkedin, siteConfig.links.github, siteConfig.links.instagram],
+        sameAs: [site.linkedin, site.github, site.instagram].filter(Boolean),
         subjectOf: [
           { "@type": "DigitalDocument", name: "CV — Desarrollador Web (ES)", url: abs(siteConfig.cv.es), inLanguage: "es" },
           { "@type": "DigitalDocument", name: "CV — Web Developer (EN)", url: abs(siteConfig.cv.en), inLanguage: "en" },
@@ -250,7 +253,7 @@ export function generateJsonLd() {
         url: siteConfig.url,
         description: "Diseño y desarrollo de landing pages, sitios web, e-commerce, plataformas web y animación.",
         image: abs(siteConfig.image),
-        email: siteConfig.email,
+        email: site.email,
         founder: { "@id": personId },
         address: { "@type": "PostalAddress", addressLocality: "Barranquilla", addressRegion: "Atlántico", addressCountry: "CO" },
         areaServed: { "@type": "Country", name: "Colombia" },
@@ -268,7 +271,7 @@ export function generateJsonLd() {
         "@type": "FAQPage",
         "@id": `${siteConfig.url}/#faq`,
         inLanguage: "es-CO",
-        mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        mainEntity: faq(site).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
       },
     ],
   }
