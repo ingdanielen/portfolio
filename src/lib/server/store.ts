@@ -14,7 +14,7 @@ import { BlobPreconditionFailedError, del, get, list, put } from "@vercel/blob"
 
 export type StorageMode = "blob" | "local" | "none"
 export interface Doc<T> { data: T; etag: string }
-export class ConflictError extends Error {}
+export class ConflictError extends Error { message = "the document kept changing while it was being saved" }
 export class NoStorageError extends Error {}
 
 export const isPreview = () => process.env.VERCEL_ENV === "preview"
@@ -57,9 +57,10 @@ export async function readDoc<T>(key: string): Promise<Doc<T> | null> {
     }
   })
   // useCache: false reads from origin; the CDN copy can be a minute old after a write
-  const r = await get(PREFIX + key, { access: "private", useCache: false })
+  // Uncompressed on purpose: past ~1 KB the CDN compresses and weakens the ETag (W/"…"), and ifMatch only accepts the strong one
+  const r = await get(PREFIX + key, { access: "private", useCache: false, headers: { "accept-encoding": "identity" } })
   if (!r || r.statusCode !== 200) return null
-  return { data: JSON.parse(await new Response(r.stream).text()) as T, etag: r.blob.etag }
+  return { data: JSON.parse(await new Response(r.stream).text()) as T, etag: r.blob.etag.replace(/^W\//, "") }
 }
 
 /** `etag: null` creates (fails if it exists); a string replaces only that exact version. */

@@ -24,6 +24,8 @@ const emptyIndex = (): Index => ({ v: 1, syncedAt: new Date().toISOString(), ite
 /** Daily ceiling: protects the free monthly quota from a flood. Past it, the form falls back to email. */
 const DAILY_CAP = 25
 const DAY = 864e5
+/** How old the index may be before opening the inbox checks it against the stored quotes. */
+const RESYNC = 3 * 36e5
 export class DailyCapError extends Error {}
 
 export const validId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)
@@ -66,7 +68,7 @@ export async function saveQuote(input: { id: string; ref: string; lang: Lang; st
     if (e instanceof ConflictError) return // a retry of something already saved
     throw e
   }
-  // The record is safe from here on. Try the index twice; after that, syncIndex() rebuilds it within a day
+  // The record is safe from here on. Try the index twice; after that, the inbox repairs it with syncIndex()
   const addRow = () => updateDoc<Index>(INDEX, emptyIndex, (d) => place(d, record))
   await addRow().catch(addRow).catch((e) => console.error("quote index:", e))
 }
@@ -88,7 +90,7 @@ export async function syncIndex(): Promise<Index> {
 
 export async function listQuotes(): Promise<QuoteRow[]> {
   const doc = await readDoc<Index>(INDEX)
-  if (doc && Date.now() - Date.parse(doc.data.syncedAt) < DAY) return doc.data.items
+  if (doc && Date.now() - Date.parse(doc.data.syncedAt) < RESYNC) return doc.data.items
   return (await syncIndex()).items
 }
 
