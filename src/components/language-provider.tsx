@@ -7,7 +7,8 @@ type Language = "es" | "en"
 
 interface LanguageContextType {
   language: Language
-  setLanguage: (language: Language) => void
+  /** `remember: false` changes only what is on screen (the panel's live preview) */
+  setLanguage: (language: Language, remember?: boolean) => void
   isReady: boolean
 }
 
@@ -50,9 +51,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
   }, [language, isReady])
 
-  const setLanguage = (newLanguage: Language) => {
+  const setLanguage = (newLanguage: Language, remember = true) => {
     setLanguageState(newLanguage)
-    localStorage.setItem("language", newLanguage)
+    if (remember) localStorage.setItem("language", newLanguage)
   }
 
   return (

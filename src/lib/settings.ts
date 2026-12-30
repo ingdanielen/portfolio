@@ -106,3 +106,7 @@ export function cleanSettings(raw: unknown): { settings: SiteSettings; errors: R
   }
   return { settings, errors }
 }
+
+/** Panel -> portfolio inside the live preview: unpublished settings, language and which part to show. */
+export const PREVIEW = "de:preview"
+export interface PreviewMessage { kind: typeof PREVIEW; settings: SiteSettings; lang: "es" | "en"; path: string; at: string; jump: number }

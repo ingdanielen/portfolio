@@ -1,40 +1,41 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ArrowUpRight, Inbox, KeyRound, LogOut, SlidersHorizontal } from "lucide-react"
+import { ArrowUpRight, Inbox, LogOut, SlidersHorizontal } from "lucide-react"
 import { logoutAction } from "@/app/admin/actions"
+import { availabilityLabel } from "@/lib/settings"
+import { getSettings } from "@/lib/server/settings"
 import { isPreview, storageMode } from "@/lib/server/store"
 import { ThemeButton } from "./bits"
 
 const NAV = [
   { id: "cotizaciones", href: "/admin", label: "Cotizaciones", Icon: Inbox },
-  { id: "sitio", href: "/admin/sitio", label: "Sitio", Icon: SlidersHorizontal },
-  { id: "acceso", href: "/admin/acceso", label: "Acceso", Icon: KeyRound },
+  { id: "ajustes", href: "/admin/ajustes", label: "Ajustes", Icon: SlidersHorizontal },
 ] as const
 
-export function Shell({ active, children }: { active: (typeof NAV)[number]["id"]; children: ReactNode }) {
+export async function Shell({ active, children }: { active: (typeof NAV)[number]["id"]; children: ReactNode }) {
   const env = isPreview() ? "Vista previa: estos datos son de prueba" : storageMode() === "local" ? "Datos guardados en este computador" : null
+  const site = await getSettings()
   return (
     <div className="ad">
-      <aside className="ad-side">
-        <Link href="/admin" className="ad-brand">
+      <header className="ad-top">
+        <Link href="/admin" className="hd-logo">
           <span className="hd-mark">DE</span>
-          <span><b>Daniel Ricardo</b><small>Desarrollador</small></span>
+          <span className="hd-name">Daniel Ricardo<small>Panel</small></span>
         </Link>
         <nav className="ad-nav" aria-label="Secciones del panel">
           {NAV.map(({ id, href, label, Icon }) => (
-            <Link key={id} href={href} aria-current={id === active ? "page" : undefined}><Icon size={18} />{label}</Link>
+            <Link key={id} href={href} aria-current={id === active ? "page" : undefined}><Icon size={15} />{label}</Link>
           ))}
         </nav>
-        <div className="ad-side-foot">
-          <a href="/" className="ad-quiet"><ArrowUpRight size={16} /><span>Ver portafolio</span></a>
+        <div className="ad-top-r">
+          <Link href="/admin/ajustes#disponibilidad" className="hero-status mono" data-av={site.availability} title="Así apareces en la portada. Ábrelo para cambiarlo."><i />{availabilityLabel(site, "es")}</Link>
+          <a href="/" className="hd-btn" aria-label="Ver portafolio" title="Ver portafolio"><ArrowUpRight size={16} /></a>
           <ThemeButton />
-          <form action={logoutAction}><button className="ad-quiet"><LogOut size={16} /><span>Salir</span></button></form>
+          <form action={logoutAction}><button className="hd-btn" aria-label="Salir" title="Salir"><LogOut size={15} /></button></form>
         </div>
-      </aside>
-      <main className="ad-main">
-        {env && <p className="ad-env">{env}</p>}
-        {children}
-      </main>
+      </header>
+      {env && <p className="ad-env mono">{env}</p>}
+      <main className="ad-main">{children}</main>
     </div>
   )
 }

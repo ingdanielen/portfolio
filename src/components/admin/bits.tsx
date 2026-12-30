@@ -12,8 +12,8 @@ export function ThemeButton() {
   useEffect(() => setReady(true), [])
   const dark = !ready || resolvedTheme === "dark"
   return (
-    <button type="button" className="ad-quiet" onClick={(e) => revealTheme(dark ? "light" : "dark", setTheme, e)}>
-      {dark ? <Sun size={16} /> : <Moon size={16} />}<span>{dark ? "Tema claro" : "Tema oscuro"}</span>
+    <button type="button" className="hd-btn" onClick={(e) => revealTheme(dark ? "light" : "dark", setTheme, e)} aria-label={dark ? "Tema claro" : "Tema oscuro"} title={dark ? "Tema claro" : "Tema oscuro"}>
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
     </button>
   )
 }

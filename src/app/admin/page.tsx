@@ -13,11 +13,11 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     const state = await accessState()
     if (state === "no-storage") return <NoStorage />
     if (state === "inactive") return (
-      <GatePage title={<>Panel<br /><span className="acc">sin activar</span></>} lead={<p>Abre el enlace del archivo <b>acceso-admin.local.txt</b>, que está en la carpeta del proyecto, y elige tu contraseña.</p>} />
+      <GatePage title={["Panel", "sin activar"]} lead={<p>Abre el enlace del archivo <b>acceso-admin.local.txt</b>, que está en la carpeta del proyecto, y elige tu contraseña.</p>} />
     )
     const { ir } = await searchParams
     return (
-      <GatePage title={<>Hola,<br /><span className="acc">Daniel Ricardo</span></>} lead={<p>{ir?.includes("cotizaciones") ? "Entra para ver la cotización que acaba de llegar." : "Entra para ver tus cotizaciones y ajustar el sitio."}</p>}>
+      <GatePage title={["Hola", "Daniel Ricardo"]} lead={<p>{ir?.includes("cotizaciones") ? "Entra para ver la cotización que acaba de llegar." : "Entra para ver quién quiere trabajar contigo."}</p>}>
         <LoginForm to={ir ?? "/admin"} />
       </GatePage>
     )

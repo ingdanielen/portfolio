@@ -62,8 +62,8 @@ export function Notes() {
   const { notes, setNotes } = useWork()
   return (
     <div className="ad-f">
-      <label htmlFor="notes">Notas privadas</label>
-      <textarea id="notes" rows={7} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Presupuesto hablado, acuerdos, próximos pasos…" />
+      <label htmlFor="notes" className="disp">Tus notas</label>
+      <textarea id="notes" rows={9} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Presupuesto hablado, acuerdos, próximos pasos" />
     </div>
   )
 }
@@ -89,26 +89,33 @@ export function SaveBar() {
   )
 }
 
-export function StatusSelect({ id, status }: { id: string; status: StatusId }) {
-  // the page itself marks a new quote as reviewed
+/** Where the quote is, and one click to move it. A new one becomes "Revisada" by being opened. */
+export function StatusTrack({ id, status, reached }: { id: string; status: StatusId; reached: Record<string, string> }) {
   const [value, setValue] = useState<StatusId>(status === "nueva" ? "revisada" : status)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const router = useRouter()
+  const steps = STATUSES.filter((s) => s.id !== "nueva")
+  const at = steps.findIndex((s) => s.id === value)
+  const move = async (next: StatusId) => {
+    if (busy || next === value) return
+    const prev = value
+    setValue(next); setBusy(true); setError("")
+    const r = await statusAction(id, next).catch(() => ({ ok: false as const, error: "Sin conexión. Inténtalo otra vez." }))
+    setBusy(false)
+    if (r.ok) router.refresh(); else { setValue(prev); setError(r.error) }
+  }
   return (
-    <div className="ad-f">
-      <label htmlFor="status">Estado</label>
-      <select id="status" value={value} disabled={busy} data-tone={STATUSES.find((s) => s.id === value)?.tone} onChange={async (e) => {
-        const prev = value, next = e.target.value as StatusId
-        setValue(next); setBusy(true); setError("")
-        const r = await statusAction(id, next).catch(() => ({ ok: false as const, error: "Sin conexión. Inténtalo otra vez." }))
-        setBusy(false)
-        if (r.ok) router.refresh(); else { setValue(prev); setError(r.error) }
-      }}>
-        {STATUSES.filter((s) => s.id !== "nueva").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-      </select>
-      {error && <p className="ad-error" role="alert">{error}</p>}
-    </div>
+    <>
+      <div className="ad-pipe track" role="group" aria-label="Estado de la cotización" aria-busy={busy}>
+        {steps.map((s, i) => (
+          <button key={s.id} type="button" data-status={s.id} aria-pressed={s.id === value} data-done={i < at && at < 4 ? "" : undefined} onClick={() => move(s.id)}>
+            <b>{s.label}</b><small className="mono">{s.id === value ? "Estado actual" : reached[s.id] ?? (s.id === "revisada" ? "Leída" : "Marcar")}</small>
+          </button>
+        ))}
+      </div>
+      {error && <p className="ad-error ad-track-error" role="alert">{error}</p>}
+    </>
   )
 }
 
@@ -162,18 +169,14 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
   const [on, setOn] = useState(items[0]?.id)
   const bar = useRef<HTMLElement>(null)
   useEffect(() => {
-    const seen = new Set<string>()
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => (e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id)))
-      const first = items.find((i) => seen.has(i.id))
-      if (first) setOn(first.id)
-    }, { rootMargin: "-90px 0px -55% 0px" })
+    /* The part crossing a line a third of the way down is the one being read. */
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setOn(e.target.id) }), { rootMargin: "-33% 0px -66% 0px" })
     items.forEach((i) => { const el = document.getElementById(i.id); if (el) io.observe(el) })
     return () => io.disconnect()
   }, [items])
   useEffect(() => {
     const b = bar.current, a = b?.querySelector<HTMLElement>("[aria-current]")
-    if (b && a) b.scrollTo({ left: a.offsetLeft - (b.clientWidth - a.offsetWidth) / 2, behavior: "smooth" })
+    if (b && a && b.scrollWidth > b.clientWidth) b.scrollTo({ left: a.offsetLeft - (b.clientWidth - a.offsetWidth) / 2, behavior: "smooth" })
   }, [on])
   return (
     <nav className="ad-jump" ref={bar} aria-label="Partes de la cotización">

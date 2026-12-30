@@ -16,8 +16,7 @@ En local, el panel guarda sus datos en `.data/` (ignorada por git). No hace falt
 | Ruta | Para qué |
 | --- | --- |
 | `/admin` | Cotizaciones: estados, búsqueda y detalle completo de cada brief |
-| `/admin/sitio` | Disponibilidad, textos de portada, contacto, redes, cotizador y proyectos visibles |
-| `/admin/acceso` | Contraseña y sesiones |
+| `/admin/ajustes` | Disponibilidad, textos de portada, contacto, redes, cotizador y proyectos visibles, con el portafolio real al lado mostrando los cambios antes de publicarlos. Al final, contraseña y sesiones |
 
 **Primer acceso.** `acceso-admin.local.txt` (solo en el computador del dueño, nunca en git) tiene el enlace de activación, de un solo uso.
 
