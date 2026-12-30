@@ -64,59 +64,59 @@ export function QuoteInbox({ rows, now }: { rows: QuoteRow[]; now: number }) {
 
   return (
     <>
-      <section className="ad-open grid-bg"><Headline lines={lines} wide /></section>
-      <div className="ad-band">
+      <section className="pn-open grid-bg"><Headline lines={lines} wide /></section>
+      <div className="pn-band">
         {next ? (
-          <Link href={`/admin/cotizaciones/${next.r.id}`} className="ad-next" prefetch={false}>
-            <span className="ad-next-g"><ProductGlyph type={next.r.type} /></span>
+          <Link href={`/admin/cotizaciones/${next.r.id}`} className="pn-next" prefetch={false}>
+            <span className="pn-next-g"><ProductGlyph type={next.r.type} /></span>
             <span className="mono">{next.why} · {ago(next.r.createdAt, now)}</span>
             <b className="disp">{next.r.name}</b>
-            <span className="ad-next-p">{productName(next.r.type, "es")}{next.r.company && ` para ${next.r.company}`}</span>
-            <span className="ad-next-go mono">Abrir el brief<ArrowRight size={18} /></span>
+            <span className="pn-next-p">{productName(next.r.type, "es")}{next.r.company && ` para ${next.r.company}`}</span>
+            <span className="pn-next-go mono">Abrir el brief<ArrowRight size={18} /></span>
           </Link>
         ) : (
-          <a href="/cotizar" className="ad-next">
-            <span className="ad-next-g"><ProductGlyph type="website" /></span>
+          <a href="/cotizar" className="pn-next">
+            <span className="pn-next-g"><ProductGlyph type="website" /></span>
             <span className="mono">{rows.length ? "Nada pendiente" : "Compruébalo ahora"}</span>
             <b className="disp">{rows.length ? "Abre el cotizador" : "Haz una de prueba"}</b>
-            <span className="ad-next-p">Es lo mismo que ve quien quiere trabajar contigo.</span>
-            <span className="ad-next-go mono">Ir al cotizador<ArrowRight size={18} /></span>
+            <span className="pn-next-p">Es lo mismo que ve quien quiere trabajar contigo.</span>
+            <span className="pn-next-go mono">Ir al cotizador<ArrowRight size={18} /></span>
           </a>
         )}
         {rows.length ? (
-          <div className="ad-pipe" role="group" aria-label="Filtrar por estado">
+          <div className="pn-pipe" role="group" aria-label="Filtrar por estado">
             {TABS.map((t) => {
               const n = many(t.has)
               return <button key={t.id} aria-pressed={!q && tab === t.id} data-zero={n ? undefined : ""} onClick={() => { setTab(t.id); setQ("") }}><span className="mono">{t.label}</span><b className="disp num">{n}</b></button>
             })}
           </div>
         ) : (
-          <p className="ad-stage-p">Cuando alguien termine el cotizador, su brief aparece aquí con todas las respuestas, el análisis y un borrador para contestarle. A tu correo llega un aviso con el enlace.</p>
+          <p className="pn-stage-p">Cuando alguien termine el cotizador, su brief aparece aquí con todas las respuestas, el análisis y un borrador para contestarle. A tu correo llega un aviso con el enlace.</p>
         )}
       </div>
 
       {rows.length > 0 && (
         <>
-          <div className="ad-tools">
-            <label className="ad-search"><Search size={20} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, empresa, proyecto o referencia" aria-label="Buscar cotizaciones" />{q && <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda"><X size={18} /></button>}</label>
-            <button className="ad-refresh mono" disabled={busy} onClick={() => start(async () => { await syncAction() })}><RefreshCw size={16} className={busy ? "ad-spin" : ""} /><span>{busy ? "Actualizando" : "Actualizar"}</span></button>
+          <div className="pn-tools">
+            <label className="pn-search"><Search size={20} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, empresa, proyecto o referencia" aria-label="Buscar cotizaciones" />{q && <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda"><X size={18} /></button>}</label>
+            <button className="pn-refresh mono" disabled={busy} onClick={() => start(async () => { await syncAction() })}><RefreshCw size={16} className={busy ? "pn-spin" : ""} /><span>{busy ? "Actualizando" : "Actualizar"}</span></button>
           </div>
 
           {shown.length === 0 ? (
-            <p className="ad-none">{q ? `Nada coincide con “${q}”.` : "No hay cotizaciones en este estado."}</p>
+            <p className="pn-none">{q ? `Nada coincide con “${q}”.` : "No hay cotizaciones en este estado."}</p>
           ) : (
-            <ul className="ad-rows" key={q ? "q" : tab}>
+            <ul className="pn-rows" key={q ? "q" : tab}>
               {shown.map((r, i) => {
                 const st = statusOf(r.status)
                 return (
                   <li key={r.id} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
-                    <Link href={`/admin/cotizaciones/${r.id}`} className="ad-row" data-new={r.status === "nueva" ? "" : undefined} prefetch={false}>
+                    <Link href={`/admin/cotizaciones/${r.id}`} className="pn-row" data-new={r.status === "nueva" ? "" : undefined} prefetch={false}>
                       <span className="gl"><ProductGlyph type={r.type} /></span>
                       <span className="who"><b className="disp">{r.name}</b><small>{r.company || r.email}</small></span>
                       <span className="what"><b>{productName(r.type, "es")}{r.version > 1 && <em>versión {r.version}</em>}</b><small>{r.purpose}</small></span>
                       <span className="score num" data-low={r.score < 50 || undefined}><small className="mono">Claridad</small><b className="disp">{r.score}</b><i style={{ "--v": r.score / 100 } as CSSProperties} /></span>
                       <span className="weeks num"><small className="mono">{r.deadlineRisk ? "Semanas, va justo" : "Semanas"}</small><b className="disp">{r.weeks[0]}–{r.weeks[1]}</b></span>
-                      <span className="st"><span className="ad-pill" data-tone={st.tone}>{st.label}</span></span>
+                      <span className="st"><span className="pn-pill" data-tone={st.tone}>{st.label}</span></span>
                       <span className="when mono">{ago(r.createdAt, now)}</span>
                       <ArrowRight className="go" size={26} strokeWidth={1.5} />
                     </Link>

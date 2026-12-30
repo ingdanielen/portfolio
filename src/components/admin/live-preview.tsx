@@ -67,20 +67,20 @@ export function LivePreview({ settings, spot, lang, onLang, open, onClose }: { s
   const h = scale ? Math.min(device === "phone" ? 844 : 4000, Math.floor(room.h / scale)) : 0
 
   return (
-    <aside className="ad-live grid-bg" data-open={open ? "" : undefined} aria-label="Vista previa del portafolio">
-      <div className="ad-live-bar">
+    <aside className="pn-live grid-bg" data-open={open ? "" : undefined} aria-label="Vista previa del portafolio">
+      <div className="pn-live-bar">
         <p className="mono"><i />{spot.label}</p>
-        <div className="ad-live-t" role="group" aria-label="Idioma de la vista previa">
+        <div className="pn-live-t" role="group" aria-label="Idioma de la vista previa">
           {(["es", "en"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => onLang(l)} aria-label={l === "es" ? "Español" : "Inglés"}>{l}</button>)}
         </div>
-        <div className="ad-live-t dev" role="group" aria-label="Tamaño de la vista previa">
+        <div className="pn-live-t dev" role="group" aria-label="Tamaño de la vista previa">
           <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} aria-label="Computador"><Monitor size={16} /></button>
           <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")} aria-label="Celular"><Smartphone size={16} /></button>
         </div>
-        <button type="button" ref={close} className="ad-live-x" onClick={onClose} aria-label="Cerrar vista previa"><X size={20} /></button>
+        <button type="button" ref={close} className="pn-live-x" onClick={onClose} aria-label="Cerrar vista previa"><X size={20} /></button>
       </div>
-      <div className="ad-live-box" ref={box}>
-        <div className="ad-live-f" data-device={device} data-ready={ready ? "" : undefined} style={{ width: w * scale, height: h * scale }}>
+      <div className="pn-live-box" ref={box}>
+        <div className="pn-live-f" data-device={device} data-ready={ready ? "" : undefined} style={{ width: w * scale, height: h * scale }}>
           {load && scale > 0 && <iframe ref={frame} src="/" title="Tu portafolio con los cambios sin publicar" style={{ width: w, height: h, transform: `scale(${scale})` }} />}
         </div>
       </div>

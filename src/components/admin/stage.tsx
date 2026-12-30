@@ -9,7 +9,7 @@ const style = (vars: Record<string, number>) => Object.fromEntries(Object.entrie
 export function Headline({ lines: [a, b], wide }: { lines: [string, string]; wide?: boolean }) {
   const [x, y] = [ems(a), ems(b)]
   return (
-    <h1 className={`ad-big disp ${wide ? "wide" : ""}`} style={style({ "--w": wide ? x + y + .16 : Math.max(x, y), "--wm": Math.max(x, y) })} aria-label={`${a} ${b}`}>
+    <h1 className={`pn-big disp ${wide ? "wide" : ""}`} style={style({ "--w": wide ? x + y + .16 : Math.max(x, y), "--wm": Math.max(x, y) })} aria-label={`${a} ${b}`}>
       <span className="lm"><span>{a}</span></span>
       <span className="lm"><span className="acc">{b}</span></span>
     </h1>
@@ -20,5 +20,5 @@ export const gateSize = ([a, b]: [string, string]) => style({ "--a": ems(a), "--
 
 /** A quote's opening scene: what it is on one side, who to answer on the other. */
 export const Stage = ({ lines, children, side }: { lines: [string, string]; children?: ReactNode; side: ReactNode }) => (
-  <section className="ad-stage grid-bg"><div className="ad-stage-l"><Headline lines={lines} />{children}</div>{side}</section>
+  <section className="pn-stage grid-bg"><div className="pn-stage-l"><Headline lines={lines} />{children}</div>{side}</section>
 )

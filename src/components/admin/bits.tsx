@@ -20,15 +20,15 @@ export function ThemeButton() {
 
 export function Submit({ children, busy }: { children: ReactNode; busy: string }) {
   const { pending } = useFormStatus()
-  return <button className="ad-btn main" disabled={pending}>{pending ? busy : children}</button>
+  return <button className="pn-btn main" disabled={pending}>{pending ? busy : children}</button>
 }
 
 export function Password({ name, label, fresh, autoFocus, hint }: { name: string; label: string; fresh?: boolean; autoFocus?: boolean; hint?: string }) {
   const [show, setShow] = useState(false)
   return (
-    <div className="ad-f">
+    <div className="pn-f">
       <label htmlFor={`p-${name}`}>{label}</label>
-      <div className="ad-pass">
+      <div className="pn-pass">
         <input id={`p-${name}`} name={name} type={show ? "text" : "password"} required minLength={fresh ? 10 : undefined} maxLength={200}
           autoComplete={fresh ? "new-password" : "current-password"} autoFocus={autoFocus} aria-describedby={hint ? `h-${name}` : undefined} />
         <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
@@ -38,7 +38,7 @@ export function Password({ name, label, fresh, autoFocus, hint }: { name: string
   )
 }
 
-export function CopyButton({ text, children, className = "ad-btn" }: { text: string | (() => string); children: ReactNode; className?: string }) {
+export function CopyButton({ text, children, className = "pn-btn" }: { text: string | (() => string); children: ReactNode; className?: string }) {
   const [done, setDone] = useState(false)
   const t = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(t.current), [])

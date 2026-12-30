@@ -20,9 +20,9 @@ export default async function SettingsPage() {
     <Shell active="ajustes">
       <SiteForm initial={settings} base={{ tagline: both("tagline"), description: both("description") }}
         projects={[...professional, ...personal].map((p) => ({ id: p.image, title: p.title }))}>
-        <details className="ad-block ad-access" id="acceso">
+        <details className="pn-block pn-access" id="acceso">
           <summary><h2>Contraseña y sesiones</h2><p>Solo tú entras aquí.{at && ` Tu contraseña es la misma desde el ${when.format(new Date(at))}.`}</p></summary>
-          <div className="ad-access-in">
+          <div className="pn-access-in">
             <PasswordForm />
             <div>
               <h3>¿Dejaste el panel abierto en otro equipo?</h3>

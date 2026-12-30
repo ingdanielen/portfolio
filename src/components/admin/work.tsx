@@ -61,7 +61,7 @@ export function WorkProvider({ id, work, isNew, children }: { id: string; work: 
 export function Notes() {
   const { notes, setNotes } = useWork()
   return (
-    <div className="ad-f">
+    <div className="pn-f">
       <label htmlFor="notes" className="disp">Tus notas</label>
       <textarea id="notes" rows={9} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Presupuesto hablado, acuerdos, próximos pasos" />
     </div>
@@ -72,7 +72,7 @@ export function Answer({ n, topic, q }: { n: number; topic: string; q: string })
   const { answers, answer } = useWork()
   const v = answers[q] ?? ""
   return (
-    <li className="ad-q" data-done={v.trim() ? "" : undefined}>
+    <li className="pn-q" data-done={v.trim() ? "" : undefined}>
       <label htmlFor={`q-${n}`}><small>{topic}</small>{q}</label>
       <textarea id={`q-${n}`} rows={v.length > 90 ? 3 : 1} value={v} onChange={(e) => answer(q, e.target.value)} placeholder="Escribe la respuesta durante la llamada" />
     </li>
@@ -82,9 +82,9 @@ export function Answer({ n, topic, q }: { n: number; topic: string; q: string })
 export function SaveBar() {
   const { dirty, state, error, save } = useWork()
   return (
-    <div className="ad-save" data-on={dirty || error || state === "saving" ? "" : undefined}>
-      <p role="status">{error ? <span className="ad-error">{error}</span> : dirty ? "Sin guardar" : state === "saved" ? <span className="ad-ok"><Check size={16} />Guardado</span> : ""}</p>
-      {(dirty || state === "saving") && <button type="button" className="ad-btn main" onClick={save} disabled={state === "saving"}>{state === "saving" ? "Guardando…" : "Guardar notas"}</button>}
+    <div className="pn-save" data-on={dirty || error || state === "saving" ? "" : undefined}>
+      <p role="status">{error ? <span className="pn-error">{error}</span> : dirty ? "Sin guardar" : state === "saved" ? <span className="pn-ok"><Check size={16} />Guardado</span> : ""}</p>
+      {(dirty || state === "saving") && <button type="button" className="pn-btn main" onClick={save} disabled={state === "saving"}>{state === "saving" ? "Guardando…" : "Guardar notas"}</button>}
     </div>
   )
 }
@@ -107,14 +107,14 @@ export function StatusTrack({ id, status, reached }: { id: string; status: Statu
   }
   return (
     <>
-      <div className="ad-pipe track" role="group" aria-label="Estado de la cotización" aria-busy={busy}>
+      <div className="pn-pipe track" role="group" aria-label="Estado de la cotización" aria-busy={busy}>
         {steps.map((s, i) => (
           <button key={s.id} type="button" data-status={s.id} aria-pressed={s.id === value} data-done={i < at && at < 4 ? "" : undefined} onClick={() => move(s.id)}>
             <b>{s.label}</b><small className="mono">{s.id === value ? "Estado actual" : reached[s.id] ?? (s.id === "revisada" ? "Leída" : "Marcar")}</small>
           </button>
         ))}
       </div>
-      {error && <p className="ad-error ad-track-error" role="alert">{error}</p>}
+      {error && <p className="pn-error pn-track-error" role="alert">{error}</p>}
     </>
   )
 }
@@ -123,13 +123,13 @@ export function ReplyDraft({ subject, body, email, wa }: { subject: string; body
   const [text, setText] = useState(body)
   const e = encodeURIComponent
   return (
-    <div className="ad-reply">
+    <div className="pn-reply">
       <textarea aria-label="Borrador de respuesta" value={text} onChange={(ev) => setText(ev.target.value)} rows={18} />
-      <div className="ad-actions">
-        <a className="ad-btn main" href={`mailto:${email}?subject=${e(subject)}&body=${e(text)}`}><Mail size={16} />Abrir en tu correo</a>
-        {wa && <a className="ad-btn" href={`https://wa.me/${wa}?text=${e(text)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />WhatsApp</a>}
+      <div className="pn-actions">
+        <a className="pn-btn main" href={`mailto:${email}?subject=${e(subject)}&body=${e(text)}`}><Mail size={16} />Abrir en tu correo</a>
+        {wa && <a className="pn-btn" href={`https://wa.me/${wa}?text=${e(text)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />WhatsApp</a>}
         <CopyButton text={() => text}>Copiar</CopyButton>
-        {text !== body && <button type="button" className="ad-quiet" onClick={() => setText(body)}>Volver al borrador original</button>}
+        {text !== body && <button type="button" className="pn-quiet" onClick={() => setText(body)}>Volver al borrador original</button>}
       </div>
     </div>
   )
@@ -140,25 +140,25 @@ export function QuoteTools({ id, name, file }: { id: string; name: string; file:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   return (
-    <div className="ad-toolset">
-      <button type="button" className="ad-quiet" onClick={() => window.print()}><Printer size={16} />Imprimir o PDF</button>
-      <button type="button" className="ad-quiet" onClick={() => {
+    <div className="pn-toolset">
+      <button type="button" className="pn-quiet" onClick={() => window.print()}><Printer size={16} />Imprimir o PDF</button>
+      <button type="button" className="pn-quiet" onClick={() => {
         const a = document.createElement("a")
         a.href = URL.createObjectURL(new Blob([file.text], { type: "text/plain;charset=utf-8" })); a.download = file.name; a.click()
         URL.revokeObjectURL(a.href)
       }}><FileDown size={16} />Descargar todo en texto</button>
-      {!ask ? <button type="button" className="ad-quiet bad" onClick={() => setAsk(true)}><Trash2 size={16} />Eliminar</button> : (
-        <div className="ad-confirm" role="alertdialog" aria-label="Confirmar eliminación">
+      {!ask ? <button type="button" className="pn-quiet bad" onClick={() => setAsk(true)}><Trash2 size={16} />Eliminar</button> : (
+        <div className="pn-confirm" role="alertdialog" aria-label="Confirmar eliminación">
           <p>Se borra para siempre la cotización de {name}, con tus notas. Si solo quieres quitarla de la lista, usa el estado Archivada.</p>
-          <div className="ad-actions">
-            <button type="button" className="ad-btn bad" disabled={busy} onClick={async () => {
+          <div className="pn-actions">
+            <button type="button" className="pn-btn bad" disabled={busy} onClick={async () => {
               setBusy(true)
               const r = await deleteAction(id)
               if (r && !r.ok) { setError(r.error); setBusy(false) }
             }}>{busy ? "Eliminando…" : "Eliminar para siempre"}</button>
-            <button type="button" className="ad-btn" autoFocus onClick={() => setAsk(false)}>Cancelar</button>
+            <button type="button" className="pn-btn" autoFocus onClick={() => setAsk(false)}>Cancelar</button>
           </div>
-          {error && <p className="ad-error" role="alert">{error}</p>}
+          {error && <p className="pn-error" role="alert">{error}</p>}
         </div>
       )}
     </div>
@@ -179,7 +179,7 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
     if (b && a && b.scrollWidth > b.clientWidth) b.scrollTo({ left: a.offsetLeft - (b.clientWidth - a.offsetWidth) / 2, behavior: "smooth" })
   }, [on])
   return (
-    <nav className="ad-jump" ref={bar} aria-label="Partes de la cotización">
+    <nav className="pn-jump" ref={bar} aria-label="Partes de la cotización">
       {items.map((i) => <a key={i.id} href={`#${i.id}`} aria-current={on === i.id ? "location" : undefined}>{i.label}</a>)}
     </nav>
   )

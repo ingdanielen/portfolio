@@ -35,7 +35,7 @@ export function SiteForm({ initial, base, projects, children }: { initial: SiteS
 
   // Touching a part of the form takes the preview to that part of the site
   const look = useCallback((part: Part) => setSpot((p) => (p.label === SPOTS[part].label ? p : { ...SPOTS[part], jump: p.jump + 1 })), [])
-  const at = (part: Part) => ({ id: part, className: "ad-block", "data-seen": spot.label === SPOTS[part].label ? "" : undefined, onFocusCapture: () => look(part), onPointerDown: () => look(part) })
+  const at = (part: Part) => ({ id: part, className: "pn-block", "data-seen": spot.label === SPOTS[part].label ? "" : undefined, onFocusCapture: () => look(part), onPointerDown: () => look(part) })
 
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -63,34 +63,34 @@ export function SiteForm({ initial, base, projects, children }: { initial: SiteS
 
   // plain functions, not components: a component defined here would remount and lose focus on every key
   const line = (k: "email" | "phone" | "whatsapp" | "location" | "linkedin" | "github" | "instagram", label: string, hint?: string, type = "text") => (
-    <div className="ad-f" key={k}>
+    <div className="pn-f" key={k}>
       <label htmlFor={`s-${k}`}>{label}</label>
       <input id={`s-${k}`} type={type} value={v[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!bad[k]} aria-describedby={`h-${k}`} />
-      <small id={`h-${k}`} className={bad[k] ? "ad-error" : ""}>{bad[k] || hint}</small>
+      <small id={`h-${k}`} className={bad[k] ? "pn-error" : ""}>{bad[k] || hint}</small>
     </div>
   )
   const pair = (k: "availabilityText" | "tagline" | "description" | "quoteClosedText", label: string, def: L, max: number, rows = 0) => (
-    <fieldset className="ad-pair" key={k}>
+    <fieldset className="pn-pair" key={k}>
       <legend>{label}</legend>
       {(["es", "en"] as const).map((lang) => {
         const p = { id: `s-${k}-${lang}`, value: v[k][lang], maxLength: max, placeholder: def[lang], onFocus: () => setLang(lang), onChange: (e: { target: { value: string } }) => set(k, { ...v[k], [lang]: e.target.value }) }
-        return <div className="ad-f" key={lang}><label htmlFor={p.id}>{lang === "es" ? "Español" : "Inglés"}</label>{rows ? <textarea rows={rows} {...p} /> : <input {...p} />}</div>
+        return <div className="pn-f" key={lang}><label htmlFor={p.id}>{lang === "es" ? "Español" : "Inglés"}</label>{rows ? <textarea rows={rows} {...p} /> : <input {...p} />}</div>
       })}
     </fieldset>
   )
 
   return (
-    <div className="ad-set">
-      <div className="ad-set-l">
+    <div className="pn-set">
+      <div className="pn-set-l">
         <Headline lines={["Ajusta", "tu sitio"]} wide />
-        <p className="ad-stage-p">Lo que cambies se ve al instante en la vista previa. Nadie más lo ve hasta que lo publiques.</p>
+        <p className="pn-stage-p">Lo que cambies se ve al instante en la vista previa. Nadie más lo ve hasta que lo publiques.</p>
 
-        <button type="button" className="ad-btn ad-see" onClick={() => setOpen(true)}><Eye size={16} />Ver cómo queda</button>
+        <button type="button" className="pn-btn pn-see" onClick={() => setOpen(true)}><Eye size={16} />Ver cómo queda</button>
 
         <form id="site" onSubmit={save} noValidate>
           <section {...at("disponibilidad")}>
             <h2>Disponibilidad</h2><p>La etiqueta de tu portada. También ajusta el texto de contacto y lo que leen los buscadores.</p>
-            <div className="ad-choice" role="radiogroup" aria-label="Disponibilidad">
+            <div className="pn-choice" role="radiogroup" aria-label="Disponibilidad">
               {AVAILABILITY.map((a) => (
                 <label key={a.id} data-av={a.id}><input type="radio" name="av" checked={v.availability === a.id} onChange={() => set("availability", a.id)} /><i /><b>{a.label.es}</b></label>
               ))}
@@ -105,7 +105,7 @@ export function SiteForm({ initial, base, projects, children }: { initial: SiteS
 
           <section {...at("contacto")}>
             <h2>Contacto y redes</h2><p>Lo que dejes vacío no aparece en el sitio.</p>
-            <div className="ad-grid2">
+            <div className="pn-grid2">
               {line("whatsapp", "WhatsApp", "Abre un chat contigo.", "tel")}
               {line("phone", "Teléfono", "Solo si quieres recibir llamadas.", "tel")}
               {line("email", "Correo", "Aquí llegan los mensajes de quien copia tu correo.", "email")}
@@ -118,16 +118,16 @@ export function SiteForm({ initial, base, projects, children }: { initial: SiteS
 
           <section {...at("cotizador")}>
             <h2>Cotizador</h2><p>Ponlo en pausa cuando no puedas recibir proyectos.</p>
-            <label className="ad-switch"><input type="checkbox" role="switch" checked={v.quoteOpen} onChange={(e) => set("quoteOpen", e.target.checked)} /><i /><span><b>{v.quoteOpen ? "Recibiendo cotizaciones" : "En pausa"}</b><small>{v.quoteOpen ? "Cualquiera puede enviarte un brief." : "La página muestra tu mensaje y tu correo."}</small></span></label>
+            <label className="pn-switch"><input type="checkbox" role="switch" checked={v.quoteOpen} onChange={(e) => set("quoteOpen", e.target.checked)} /><i /><span><b>{v.quoteOpen ? "Recibiendo cotizaciones" : "En pausa"}</b><small>{v.quoteOpen ? "Cualquiera puede enviarte un brief." : "La página muestra tu mensaje y tu correo."}</small></span></label>
             {!v.quoteOpen && pair("quoteClosedText", "Mensaje mientras está en pausa", QUOTE_CLOSED, 240, 3)}
-            <fieldset className="ad-hours"><legend>Prometes responder en menos de</legend>
+            <fieldset className="pn-hours"><legend>Prometes responder en menos de</legend>
               {REPLY_HOURS.map((h) => <label key={h}><input type="radio" name="hours" checked={v.replyHours === h} onChange={() => set("replyHours", h)} /><b className="disp num">{h}</b><small>horas hábiles</small></label>)}
             </fieldset>
           </section>
 
           <section {...at("proyectos")}>
             <h2>Proyectos</h2><p>Toca uno para mostrarlo u ocultarlo. No se borra nada.</p>
-            <ul className="ad-shots">
+            <ul className="pn-shots">
               {projects.map((p) => {
                 const on = !v.hiddenProjects.includes(p.id)
                 return <li key={p.id}><label><input type="checkbox" checked={on} onChange={() => set("hiddenProjects", on ? [...v.hiddenProjects, p.id] : v.hiddenProjects.filter((x) => x !== p.id))} /><img src={opt(p.id, "sm")} alt="" loading="lazy" /><span className="mono">{on ? "Visible" : "Oculto"}</span><b>{p.title}</b></label></li>
@@ -138,10 +138,10 @@ export function SiteForm({ initial, base, projects, children }: { initial: SiteS
 
         {children}
 
-        <div className="ad-save page" data-on={dirty || error || state !== "idle" ? "" : undefined}>
-          <p role="status">{error ? <span className="ad-error">{error}</span> : dirty ? "Tienes cambios sin publicar" : state === "saved" ? "Publicado. Ya se ve en el sitio." : ""}</p>
-          {dirty && <button type="button" className="ad-btn" onClick={() => { setV(kept); setBad({}); setError("") }}>Descartar</button>}
-          {(dirty || state === "saving") && <button form="site" className="ad-btn main" disabled={state === "saving"}>{state === "saving" ? "Publicando" : "Publicar"}</button>}
+        <div className="pn-save page" data-on={dirty || error || state !== "idle" ? "" : undefined}>
+          <p role="status">{error ? <span className="pn-error">{error}</span> : dirty ? "Tienes cambios sin publicar" : state === "saved" ? "Publicado. Ya se ve en el sitio." : ""}</p>
+          {dirty && <button type="button" className="pn-btn" onClick={() => { setV(kept); setBad({}); setError("") }}>Descartar</button>}
+          {(dirty || state === "saving") && <button form="site" className="pn-btn main" disabled={state === "saving"}>{state === "saving" ? "Publicando" : "Publicar"}</button>}
         </div>
       </div>
 
